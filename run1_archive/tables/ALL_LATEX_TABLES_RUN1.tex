@@ -1,0 +1,675 @@
+% =====================================================================
+% ALL RUN 1 LATEX TABLES (Extracted from 6df0bca modular .tex & main_10pages.tex)
+% =====================================================================
+
+% --- Source: paper_modular/crossmachine.tex (4 tables) ---
+\begin{table}[t]
+\centering
+\caption{Every source machine's duration forecaster evaluated on
+pelletizer~I under that machine's own economics (S2), without
+adaptation. Head-room is $37.6$\,USD/yr.}
+\label{tab:transfer:currency}
+\small
+\begin{tabular}{@{}llrrc@{}}
+\toprule
+Source & relation & USD/yr & \% oracle & $>$ ski-rental \\
+\midrule
+Pelletizer II  & same type & $\mathbf{+8.07}$ & $21.4$ & yes \\
+Exhaust fan I  & cross     & $+6.74$ & $17.9$ & yes \\
+Pelletizer I   & itself    & $+2.86$ & $7.6$  & yes \\
+Contactor II   & cross     & $-4.71$ & $-12.5$ & no \\
+Contactor I    & cross     & $-5.80$ & $-15.4$ & no \\
+Exhaust fan II & cross     & $-25.4$ & $-67.4$ & no \\
+Milling II     & cross     & $-38.1$ & $-101$  & no \\
+Milling I      & cross     & $-45.6$ & $-121$  & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Sequence-model transfer, median over the $8\times8$ matrix.
+The persistence row needs no training on any machine.}
+\label{tab:transfer:sequence}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & macro $F_1$ & $F_1$ (STANDBY) & MAE (s) \\
+\midrule
+trained on the target      & $\mathbf{0.695}$ & $\mathbf{0.539}$ & $\mathbf{16.4}$ \\
+same-type transfer         & $0.511$ & $0.479$ & $36.7$ \\
+cross-type (source scaler) & $0.286$ & $0.076$ & $70.8$ \\
+cross-type (target scaler) & $0.374$ & $0.149$ & $44.2$ \\
+\textsc{persistence}       & $0.629$ & $0.463$ & $28.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-machine sequence forecasting, STANDBY $F_1$. The
+\textsc{persistence} column requires no training.}
+\label{tab:transfer:persistence}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Target & own model & \textsc{persistence} & transferred (med.) \\
+\midrule
+Pelletizer I   & $0.660$ & $0.650$ & $0.20$ \\
+Pelletizer II  & $0.607$ & $0.432$ & $0.43$ \\
+Milling I      & $0.515$ & $0.504$ & $0.20$ \\
+Milling II     & $0.489$ & $\mathbf{0.493}$ & $0.25$ \\
+Exhaust fan I  & $\mathbf{0.982}$ & $0.288$ & $0.11$ \\
+Exhaust fan II & $0.477$ & $0.211$ & $0.01$ \\
+Contactor I    & $0.402$ & $0.012$ & $0.08$ \\
+Contactor II   & $0.563$ & $0.552$ & $0.12$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Cross-dataset application. Two of the five physics checks
+require current and power-factor channels and cannot be evaluated on a
+single-channel record.}
+\label{tab:crossdataset}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & CNC (machine) & PV inverter (control) \\
+\midrule
+physics checks evaluable & $3/5$ & $3/5$ \\
+checks passed            & $\mathbf{3/3}$ & $2/3$ \\
+flicker                  & $0.00\%$ & $0.00\%$ \\
+median dwell             & $120$\,s & $30$\,s \\
+inferred STANDBY         & $186$\,h @ $179$\,W & $42$\,h @ $444$\,W \\
+productive at night      & $7.9\%$ & $\mathbf{0.0\%}$ \\
+productive at midday     & $34.2\%$ & $54.1\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Source: paper_modular/decision_layer.tex (2 tables) ---
+\begin{table}[t]
+\centering
+\caption{Economic scenarios, indexed by the derived break-even point.
+The implied production-delay valuation is an output of
+Eq.~\eqref{eq:breakeven}, not an assumption.}
+\label{tab:decision:scenarios}
+\begin{tabular}{lrrrr}
+\hline
+Scenario & $D^{\star}$ & Implied $c_{\text{dl}}$ & $c_{\text{re}}$ & Episodes above \\
+         & (min) & (USD/h) & (USD) & \\
+\hline
+S1 low       &  10 &  1.01 & 0.075 & 228 \\
+S2 moderate  &  60 &  6.09 & 0.450 &  53 \\
+S3 high      & 240 & 24.34 & 1.799 &  43 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Policy comparison on held-out episodes: annual saving versus
+the plant's own behaviour (USD/yr) and share of the attainable head-room
+(\%). The three middle rows are ablations of the proposed policy.}
+\label{tab:decision:policies}
+\begin{tabular}{lrrrrrr}
+\hline
+& \multicolumn{2}{c}{S1 (10\,min)} & \multicolumn{2}{c}{S2 (60\,min)} & \multicolumn{2}{c}{S3 (240\,min)}\\
+Policy & USD/yr & \% & USD/yr & \% & USD/yr & \% \\
+\hline
+Never shut down            & $-215$ & $-530$ & $-133$ & $-190$ & $+163$ & $65$ \\
+Observed (status quo)      & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+Immediate shutdown         & $-237$ & $-584$ & $-316$ & $-451$ & $-599$ & $-241$ \\
+Static break-even          & $-98$ & $-242$ & $-46$ & $-65$ & $+175$ & $70$ \\
+Ski-rental (no forecast)   & $-23$ & $-56$ & $+24$ & $34$ & $+106$ & $43$ \\
+\quad ablation: median estimand      & $-23$ & $-56$ & $-14$ & $-20$ & $+180$ & $72$ \\
+\quad ablation: no chance constraint & $-73$ & $-180$ & $+6$ & $8$ & $+173$ & $69$ \\
+\textbf{Forecast optimisation}       & $\mathbf{-3}$ & $\mathbf{-8}$ & $\mathbf{+39}$ & $\mathbf{55}$ & $\mathbf{+190}$ & $\mathbf{76}$ \\
+Oracle (offline optimum)   & $+41$ & $100$ & $+70$ & $100$ & $+249$ & $100$ \\
+\hline
+\end{tabular}
+\end{table}
+
+% --- Source: paper_modular/forecasting.tex (1 tables) ---
+\begin{table}[t]
+\centering
+\caption{Forecasting comparison on $5\,449$ held-out windows of
+pelletizer~I, mean\,$\pm$\,sd over seeds. Lower MAE is better. The
+untrained reference is deterministic. Ordered by MAE.}
+\label{tab:forecasting}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & seeds & STANDBY $F_1$ & MAE (s) & params \\
+\midrule
+XGBoost \cite{chen2016xgboost}          & 15 & $\mathbf{0.689 \pm 0.003}$ & $\mathbf{11.50 \pm 0.11}$ & 236 trees \\
+\textsc{persistence} (untrained)        &  1 & $0.681$                    & $12.95$                   & $\mathbf{0}$ \\
+Transformer \cite{nie2023patchtst}      &  5 & $0.595 \pm 0.032$          & $17.45 \pm 3.13$          & $310\,488$ \\
+GRU \cite{cho2014gru}                   &  5 & $0.599 \pm 0.073$          & $17.68 \pm 5.59$          & $121\,604$ \\
+TCN \cite{bai2018tcn}                   &  5 & $0.588 \pm 0.050$          & $18.66 \pm 3.29$          & $131\,332$ \\
+Vanilla LSTM \cite{hochreiter1997lstm}  &  5 & $0.578 \pm 0.036$          & $19.12 \pm 3.01$          & $93\,816$ \\
+Seq2Seq LSTM \cite{sutskever2014seq2seq}&  5 & $0.561 \pm 0.064$          & $20.90 \pm 4.74$          & $161\,028$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Source: paper_modular/multimachine.tex (2 tables) ---
+\begin{table*}[!t]
+\centering
+\caption{Per-machine characterisation. STANDBY hours per covered day
+carry a $95\%$ one-week moving-block bootstrap interval
+(Section~\ref{sec:significance}); $n_{b}$ is the number of blocks the
+record supports. $P_{\text{sb}}$ is the mean power of the inferred
+STANDBY component. The no-load current ratio has an acceptance band of
+$[0.25,0.50]$ from induction-motor theory. M1 is the fraction of
+energised rows on which the independent Otsu power-factor classifier
+agrees with the state model.}
+\label{tab:multimachine}
+\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Machine & cov.\ (d) & STANDBY (h/d) & $n_{b}$ & $P_{\text{sb}}$ & physics & PF sep. & $I$ ratio & M1 \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Motor-driven --- the state definition applies}}\\
+Pelletizer I    & $63.4$ & $1.40$\,{\footnotesize$[1.15,1.63]$} & $10$ & $4.2$\,kW & $\mathbf{5/5}$ & $0.72$ & $0.36$ & $99.4\%$ \\
+Pelletizer II   & $62.4$ & $1.85$\,{\footnotesize$[1.47,2.28]$} & $9$  & $4.5$\,kW & $\mathbf{5/5}$ & $0.71$ & $0.36$ & $99.7\%$ \\
+Milling I       & $12.2$ & $5.52$\,{\footnotesize$[4.58,6.23]$} & $\mathbf{2}$ & $4.6$\,kW & $\mathbf{5/5}$ & $0.61$ & $0.43$ & $98.1\%$ \\
+Milling II      & $12.2$ & $5.27$\,{\footnotesize$[4.44,5.89]$} & $\mathbf{2}$ & $5.4$\,kW & $\mathbf{5/5}$ & $0.52$ & $0.33$ & $97.7\%$ \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Auxiliary --- no energised-idle state exists to find}}\\
+Exhaust fan I   & $63.7$ & $8.73$\,{\footnotesize$[7.31,10.03]$} & $10$ & $0.3$\,W & $4/5$ & $0.91$ & $\mathbf{0.008}$ & $96.6\%$ \\
+Exhaust fan II  & $62.3$ & $1.45$\,{\footnotesize$[1.09,2.07]$}  & $9$  & $0.2$\,W & $3/5$ & $0.62$ & $\mathbf{0.002}$ & $\mathbf{55.1\%}$ \\
+Contactor I     & $63.7$ & $0.90$\,{\footnotesize$[0.71,1.12]$}  & $10$ & $0.3$\,W & $3/5$ & $0.31$ & $\mathbf{0.009}$ & $90.3\%$ \\
+Contactor II    & $62.5$ & $1.15$\,{\footnotesize$[0.85,1.42]$}  & $9$  & $9.3$\,W & $3/5$ & $\mathbf{-0.05}$ & $\mathbf{0.007}$ & $85.4\%$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Machines on which the shutdown decision is well posed.
+Head-room is the oracle saving; the proposed policy's figure is quoted
+against the plant's own behaviour.}
+\label{tab:multimachine:decision}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Machine & energised idle & head-room & forecast MAE & proposed \\
+        & (h, \% of idle) & (USD/yr) & (s) & (USD/yr) \\
+\midrule
+Pelletizer I & $88$ ($18.5\%$) & $37.6$ & $9\,034$ & $+2.9$ \\
+Milling I    & $67$ ($48.8\%$) & $24.9$ & $18\,205$ & $\mathbf{-1\,041}$ \\
+Milling II   & $64$ ($47.6\%$) & $25.2$ & $18\,440$ & $\mathbf{-1\,256}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Source: paper_modular/related_work.tex (1 tables) ---
+\begin{table*}[!t]
+\centering
+\caption{Comparison of representative prior work against the
+capabilities required for autonomous standby elimination.
+\CIRCLE~= provided, \LEFTcircle~= partially provided, \Circle~= not
+provided, --~= not applicable.}
+\label{tab:related}
+\begin{threeparttable}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Work}} &
+\multirow{2}{*}{\textbf{Method family}} &
+\multirow{2}{*}{\textbf{Data domain}} &
+\textbf{Labels} &
+\textbf{Temporal} &
+\textbf{Duration} &
+\textbf{Economic} &
+\textbf{Real ind.} \\
+ & & & \textbf{required} & \textbf{model} & \textbf{forecast} &
+ \textbf{decision} & \textbf{data} \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Theme A --- machine state identification}}\\
+Lloyd \cite{lloyd1982least}          & $k$-means                    & generic                & no  & \Circle    & \Circle & \Circle & \Circle \\
+McLachlan \& Peel \cite{mclachlan2000finite} & Gaussian mixture     & generic                & no  & \Circle    & \Circle & \Circle & \Circle \\
+Ester \textit{et al.} \cite{ester1996dbscan} & DBSCAN               & generic                & no  & \Circle    & \Circle & \Circle & \Circle \\
+Fox \textit{et al.} \cite{fox2011sticky}     & sticky HDP-HMM       & audio                  & no  & \CIRCLE    & \Circle & \Circle & \Circle \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Theme B --- non-intrusive load monitoring}}\\
+Hart \cite{hart1992nonintrusive}     & event/steady-state signature & residential            & yes\tnote{a} & \LEFTcircle & \Circle & \Circle & \Circle \\
+Kolter \& Jaakkola \cite{kolter2012afamap} & additive factorial HMM & REDD (residential)     & no  & \CIRCLE    & \Circle & \Circle & \Circle \\
+Kelly \& Knottenbelt \cite{kelly2015neuralnilm} & deep NN (dAE, LSTM) & UK-DALE (residential) & yes & \LEFTcircle & \Circle & \Circle & \Circle \\
+Zhang \textit{et al.} \cite{zhang2018seq2point} & seq2point CNN     & UK-DALE, REDD          & yes & \LEFTcircle & \Circle & \Circle & \Circle \\
+Holmegaard \& Kj\ae{}rgaard \cite{holmegaard2016industrial} & NILM algorithm evaluation & industrial & yes & \LEFTcircle & \Circle & \Circle & \CIRCLE \\
+Martins \textit{et al.} \cite{martins2018imdeld} & deep generative disaggregation & IMDELD (industrial) & yes & \LEFTcircle & \Circle & \Circle & \CIRCLE \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Theme C --- industrial energy optimisation}}\\
+Gutowski \textit{et al.} \cite{gutowski2006electrical} & thermodynamic/empirical process model & lab machine tools & -- & \Circle & \Circle & \Circle & \LEFTcircle \\
+Kara \& Li \cite{kara2011unit}       & unit-process energy model    & lab machine tools      & --  & \Circle    & \Circle & \Circle & \LEFTcircle \\
+Duflou \textit{et al.} \cite{duflou2012towards} & systems-level roadmap & survey             & --  & \Circle    & \Circle & \LEFTcircle & \LEFTcircle \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Theme D --- predictive shutdown and decision support}}\\
+Mouzon \textit{et al.} \cite{mouzon2007operational} & dispatching rules, MILP & simulated single machine & -- & \Circle & \Circle & \CIRCLE & \Circle \\
+Chen \textit{et al.} \cite{chen2013schedule} & schedule-based control  & simulated line     & --  & \LEFTcircle & \Circle & \CIRCLE & \Circle \\
+Frigerio \& Matta \cite{frigerio2015energy} & stochastic control policy & analytical model  & --  & \CIRCLE    & \LEFTcircle\tnote{b} & \CIRCLE & \Circle \\
+He \textit{et al.} \cite{he2015energy} & energy-responsive scheduling & job-shop model      & --  & \Circle    & \Circle & \CIRCLE & \Circle \\
+\midrule
+\textbf{This work}                   & \textbf{physics-gated GMM--HMM $\rightarrow$ duration forecast $\rightarrow$ optimisation} & \textbf{IMDELD (industrial)} & \textbf{no} & \CIRCLE & \CIRCLE & \CIRCLE & \CIRCLE \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[a] Hart's formulation is unsupervised in its clustering step but
+requires a manually curated appliance signature library to name the
+recovered clusters.
+\item[b] Idle duration is modelled as a known stochastic arrival
+process calibrated by the analyst, not forecast from measured machine
+behaviour.
+\end{tablenotes}
+\end{threeparttable}
+\end{table*}
+
+% --- Source: paper_modular/significance.tex (4 tables) ---
+\begin{table}[t]
+\centering
+\caption{The pre-registered comparison: proposed sequence model versus
+the untrained reference, on $5\,449$ paired windows.}
+\label{tab:sig:headline}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+quantity & Seq2Seq & \textsc{persistence} & $p$ \\
+\midrule
+per-window MAE (s)        & $20.90$ & $12.95$ & $5.7\times10^{-44}$ \\
+horizon-step accuracy     & \multicolumn{2}{c}{$-0.0574$ (worse)} & $1.5\times10^{-113}$ \\
+STANDBY $F_1$, seed mean  & $0.561$ & $0.681$ & --- \\
+STANDBY $F_1$, seed 0     & $0.660$ & $0.681$ & CI $[-0.042,-0.003]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Annual saving against the plant's own behaviour (USD/yr per
+machine), with $95\%$ day-block bootstrap intervals. Every policy is
+scored on the same resample.}
+\label{tab:sig:decision}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Policy & S1 ($10$\,min) & S2 ($60$\,min) & S3 ($240$\,min) \\
+\midrule
+never shut down   & $-219.8$\,{\footnotesize$[-334,-132]$} & $-157.1$\,{\footnotesize$[-276,-65]$} & $+68.6$\,{\footnotesize$[-84,+213]$} \\
+immediate         & $-219.7$\,{\footnotesize$[-338,-126]$} & $-307.5$\,{\footnotesize$[-430,-212]$} & $-623.4$\,{\footnotesize$[-774,-478]$} \\
+static break-even & $-166.7$\,{\footnotesize$[-290,-71]$}  & $-66.0$\,{\footnotesize$[-196,+24]$}  & $+6.3$\,{\footnotesize$[-170,+168]$} \\
+ski-rental        & $-46.7$\,{\footnotesize$[-93,-7]$}     & $+0.0$\,{\footnotesize$[-25,+29]$}    & $+30.4$\,{\footnotesize$[-79,+155]$} \\
+\textbf{proposed} & $\mathbf{-28.5}$\,{\footnotesize$[-79,+1]$} & $\mathbf{+2.9}$\,{\footnotesize$[-56,+46]$} & $\mathbf{+94.5}$\,{\footnotesize$[-58,+237]$} \\
+oracle            & $+25.5$\,{\footnotesize$[+15,+38]$}    & $+37.6$\,{\footnotesize$[+17,+61]$}   & $+160.8$\,{\footnotesize$[+65,+266]$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Paired contrasts, same resample. The claim the decision layer
+supports is the third row, and only the third row.}
+\label{tab:sig:contrasts}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Contrast & S1 & S2 & S3 \\
+\midrule
+proposed $-$ status quo   & $-28.5$ & $+2.9$ & $+94.5$ \\
+                          & \footnotesize$p=0.072$ & \footnotesize$p=0.828$ & \footnotesize$p=0.196$ \\
+proposed $-$ ski-rental   & $+18.2$ & $+2.8$ & $+64.1$ \\
+                          & \footnotesize$p=0.553$ & \footnotesize$p=0.729$ & \footnotesize$p=0.212$ \\
+\textbf{proposed $-$ static} & $\mathbf{+138.2}$ & $\mathbf{+68.9}$ & $\mathbf{+88.3}$ \\
+                          & \footnotesize$\mathbf{p<0.001}$ & \footnotesize$\mathbf{p=0.001}$ & \footnotesize$\mathbf{p<0.001}$ \\
+proposed $-$ oracle       & $-54.0$ & $-34.8$ & $-66.3$ \\
+                          & \footnotesize$p<0.001$ & \footnotesize$p<0.001$ & \footnotesize$p<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Paired signed-rank tests across machines. The $p$-value floor
+is the smallest two-sided value the test can return at that $n$.}
+\label{tab:sig:cross}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Comparison & $n$ & $\Delta F_1$ & $p$ & floor & power \\
+\midrule
+own vs \textsc{persistence}, all      & 8 & $+0.194$ & $0.016$ & $0.008$ & $0.41$ \\
+own vs \textsc{persistence}, motors   & 4 & $+0.048$ & $0.250$ & $\mathbf{0.125}$ & $\mathbf{0.00}$ \\
+local vs transferred                  & 8 & $+0.384$ & $\mathbf{0.008}$ & $0.008$ & $d=1.75$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Source: paper_modular/state_layer.tex (3 tables) ---
+\begin{table}[t]
+\centering
+\caption{Feature-group importance for the STANDBY-versus-productive
+split, by three measures with different failure modes. Each column is
+normalised to its own total.}
+\label{tab:feature-groups}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Group & mutual info. & split gain & SHAP \\
+\midrule
+raw electrical      & $0.350$ & $\mathbf{0.560}$ & $\mathbf{0.537}$ \\
+derived electrical  & $0.250$ & $0.438$ & $0.310$ \\
+rolling statistics  & $\mathbf{0.388}$ & $0.001$ & $0.116$ \\
+temporal            & $0.012$ & $0.002$ & $0.036$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{State-inference comparison on the evaluation blocks. Flicker is
+the fraction of state runs shorter than the $10$\,s physical
+plausibility floor; the binary column recomputes it on the
+STANDBY-versus-rest sequence the decision layer consumes. No column is
+interpretable on its own --- see the spectral row.}
+\label{tab:state-detection}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & flick. & flick. & dwell & phys. & sched. & STANDBY \\
+       & \%     & bin.\% & (s)   &       & \%      & (h) \\
+\midrule
+$k$-means \cite{lloyd1982least}      & $78.2$ & $49.1$ & $2$ & $5/5$ & $84.4$ & $4.38$ \\
+DBSCAN \cite{ester1996dbscan}        & $62.5$ & $50.3$ & $4$ & $5/5$ & $84.4$ & $4.34$ \\
+Spectral \cite{ng2001spectral}       & $98.2$ & $98.8$ & $2$ & $\mathbf{4/5}$ & $\mathbf{89.0}$ & $\mathbf{15.01}$ \\
+GMM, i.i.d.\ \cite{mclachlan2000finite} & $66.9$ & $53.6$ & $3$ & $5/5$ & $84.5$ & $4.17$ \\
+GMM--HMM \cite{rabiner1989tutorial}  & $44.5$ & $44.7$ & $13$ & $5/5$ & $84.5$ & $4.16$ \\
+\textbf{GMM--HMM + min-dwell}        & $\mathbf{0.00}$ & $\mathbf{0.00}$ & $\mathbf{92.5}$ & $5/5$ & $84.5$ & $4.20$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Minimum-dwell sweep. Flicker goes to zero at no cost to the
+physics checks, the schedule agreement, or the STANDBY total. This
+sweep is run on the flicker-diagnosis decode rather than on the
+evaluation blocks of Table~\ref{tab:state-detection}, which is why its
+absolute physics score and STANDBY total differ from that table's; the
+comparison of interest is down the column, not across the two tables.}
+\label{tab:min-dwell}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+min.\ dwell & flicker \% & median dwell (s) & physics & STANDBY (h) \\
+\midrule
+$0$\,s  & $64.09$ & $4$   & $4/5$ & $5.34$ \\
+$10$\,s & $\mathbf{0.00}$ & $153$ & $4/5$ & $5.34$ \\
+$30$\,s & $0.00$ & $327.5$ & $4/5$ & $5.37$ \\
+$60$\,s & $0.00$ & $436.5$ & $4/5$ & $5.40$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Source: paper_10pages/main_10pages.tex (12 tables) ---
+\begin{table}[htbp]
+\centering
+\caption{Prior work vs. capabilities required for autonomous standby elimination. \CIRCLE~= provided, \LEFTcircle~= partial, \Circle~= absent.}
+\label{tab:related}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Work & Labels? & Temporal & Duration & Decision \\
+     &         & model    & forecast & support  \\
+\midrule
+Clustering~\cite{lloyd1982least,ester1996dbscan}  & no  & \Circle      & \Circle & \Circle \\
+NILM~\cite{hart1992nonintrusive,kelly2015neuralnilm} & yes & \LEFTcircle  & \Circle & \Circle \\
+Industrial opt.~\cite{gutowski2006electrical}     & --  & \Circle      & \Circle & \Circle \\
+Pred. shutdown~\cite{mouzon2007operational}       & --  & \Circle      & \Circle & \CIRCLE \\
+\textbf{This work}                                & \textbf{no} & \CIRCLE & \CIRCLE & \CIRCLE \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{State-inference comparison on pelletizer~I. Ordered by flicker. Bin.\% = binary flicker on STANDBY-vs-rest.}
+\label{tab:state-detection}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Flk.\% & Bin.\% & Dwell (s) & Phys. & Sch.\% & STBY (h) \\
+\midrule
+$k$-means~\cite{lloyd1982least}   & 78.2 & 49.1 & 2  & 5/5 & 84.4 & 4.38 \\
+DBSCAN~\cite{ester1996dbscan}     & 62.5 & 50.3 & 4  & 5/5 & 84.4 & 4.34 \\
+GMM i.i.d.~\cite{mclachlan2000finite} & 66.9 & 53.6 & 3  & 5/5 & 84.5 & 4.17 \\
+GMM--HMM~\cite{rabiner1989tutorial}   & 44.5 & 44.7 & 13 & 5/5 & 84.5 & 4.16 \\
+Spectral~\cite{ng2001spectral}        & 98.2 & 98.8 & 2  & 4/5 & \textbf{89.0} & 15.01 \\
+\textbf{+min-dwell (Ours)} & \textbf{0.00} & \textbf{0.00} & \textbf{92.5} & 5/5 & 84.5 & 4.20 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Minimum-dwell floor sweep on pelletizer~I. Flicker collapses to 0\% at the first non-zero floor; physics and total STANDBY are unchanged.}
+\label{tab:min-dwell}
+\scriptsize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Min.\ dwell & Flicker\% & Med.\ dwell (s) & Physics & STBY (h) \\
+\midrule
+0\,s  & 64.09 & 4     & 4/5 & 5.34 \\
+\textbf{10\,s} & \textbf{0.00} & \textbf{153} & 4/5 & 5.34 \\
+30\,s & 0.00  & 327.5 & 4/5 & 5.37 \\
+60\,s & 0.00  & 436.5 & 4/5 & 5.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-machine physics results and flicker after minimum-dwell constraint. Motor machines pass 5/5; auxiliary machines are rejected.}
+\label{tab:physics-summary}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Machine & Physics & Flicker & STBY (h/d) & $P_{\text{sb}}$ \\
+\midrule
+\textit{Motor-driven} \\
+Pelletizer~I  & 5/5 & 0.00\% & 1.40 & 4.2\,kW \\
+Pelletizer~II & 5/5 & 0.00\% & 1.85 & 4.5\,kW \\
+Milling~I     & 5/5 & 0.17\% & 5.52 & 4.6\,kW \\
+Milling~II    & 5/5 & 0.00\% & 5.27 & 5.4\,kW \\
+\midrule
+\textit{Auxiliary} \\
+Exhaust Fan~I  & 4/5 & 0.00\% & 8.73 & 0.3\,W \\
+Exhaust Fan~II & 3/5 & 0.00\% & 1.45 & 0.2\,W \\
+Contactor~I    & 3/5 & 0.00\% & 0.90 & 0.3\,W \\
+Contactor~II   & 3/5 & 0.00\% & 1.16 & 9.3\,W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Representative failing seeds on Pelletizer~I. The physics battery correctly rejects all three.}
+\label{tab:failing-seeds}
+\scriptsize
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Seed & Physics & STBY (h) & Mean $P$ & Interpretation \\
+\midrule
+6 & 0.80 & 121.6 & 12\,961\,W & loaded running state \\
+8 & 0.60 & 63.2  & 0.8\,W     & OFF band \\
+9 & 0.60 & 13.8  & 1.1\,W     & OFF band \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Forecasting comparison on 5\,449 held-out windows of pelletizer~I, mean\,$\pm$\,s.d. over seeds. Lower MAE is better.}
+\label{tab:forecasting}
+\scriptsize
+\begin{tabular}{@{}lrcrr@{}}
+\toprule
+Model & Seeds & STBY $F_1$ & MAE (s) & Params \\
+\midrule
+\textbf{XGBoost}~\cite{chen2016xgboost} & 15 & $\mathbf{0.689 \pm 0.003}$ & $\mathbf{11.50 \pm 0.11}$ & 236 trees \\
+\textsc{persistence} (untrained) & 1 & 0.682 & 12.95 & 0 \\
+Transformer~\cite{nie2023patchtst} & 5 & $0.595 \pm 0.032$ & $17.45 \pm 3.13$ & 310k \\
+GRU~\cite{cho2014gru} & 5 & $0.599 \pm 0.073$ & $17.68 \pm 5.59$ & 122k \\
+TCN~\cite{bai2018tcn} & 5 & $0.588 \pm 0.050$ & $18.66 \pm 3.29$ & 131k \\
+Vanilla LSTM~\cite{hochreiter1997lstm} & 5 & $0.578 \pm 0.036$ & $19.12 \pm 3.01$ & 94k \\
+Seq2Seq LSTM~\cite{sutskever2014seq2seq} & 5 & $0.561 \pm 0.064$ & $20.90 \pm 4.74$ & 161k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Policy comparison: annual saving vs. status quo (USD/yr) with 95\% day-block bootstrap intervals.}
+\label{tab:decision-policies}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Policy & S1 (10\,min) & S2 (60\,min) & S3 (240\,min) \\
+\midrule
+Never shutdown   & $-219.8\,[-334,-132]$ & $-157.1\,[-276,-65]$ & $+68.6\,[-84,+213]$ \\
+Immediate        & $-219.7\,[-338,-126]$ & $-307.5\,[-430,-212]$ & $-623.4\,[-774,-478]$ \\
+Static break-even& $-166.7\,[-290,-71]$  & $-66.0\,[-196,+24]$  & $+6.3\,[-170,+168]$ \\
+Ski-rental       & $-46.7\,[-93,-7]$     & $+0.0\,[-25,+29]$    & $+30.4\,[-79,+155]$ \\
+\textbf{Proposed}& $\mathbf{-28.5\,[-79,+1]}$ & $\mathbf{+2.9\,[-56,+46]}$ & $\mathbf{+94.5\,[-58,+237]}$ \\
+Oracle           & $+25.5\,[+15,+38]$    & $+37.6\,[+17,+61]$   & $+160.8\,[+65,+266]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Decision-layer component ablation, scenario S2, pelletizer~I.}
+\label{tab:ablation-decision}
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & USD/yr \\
+\midrule
+Static break-even (baseline) & $-66.0\,[-196,+24]$ \\
+Ski-rental (no forecaster)   & $+0.0\,[-25,+29]$ \\
++ Log-median estimand (wrong) & $-28.6\,[-155,+49]$ \\
++ No chance constraint       & $-15.0\,[-63,+26]$ \\
+\textbf{+ Chance constraint (Proposed)} & $\mathbf{+2.9\,[-56,+46]}$ \\
+Oracle                       & $+37.6\,[+17,+61]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-machine characterisation. $n_b$: weekly bootstrap blocks. M1: agreement with independent Otsu threshold classifier.}
+\label{tab:multimachine}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Machine & Cov.\ (d) & STBY (h/d) & $n_b$ & $P_{\text{sb}}$ & Phys. & M1 \\
+\midrule
+\textit{Motor-driven} \\
+Pel. I   & 63.4 & 1.40 [1.15,1.63] & 10 & 4.2\,kW & 5/5 & 99.4\% \\
+Pel. II  & 62.4 & 1.85 [1.47,2.28] & 9  & 4.5\,kW & 5/5 & 99.7\% \\
+Mill. I  & 12.2 & 5.52 [4.58,6.23] & 2  & 4.6\,kW & 5/5 & 98.1\% \\
+Mill. II & 12.2 & 5.27 [4.44,5.89] & 2  & 5.4\,kW & 5/5 & 97.7\% \\
+\midrule
+\textit{Auxiliary} \\
+Fan I    & 63.7 & 8.73 [7.31,10.03]& 10 & 0.3\,W  & 4/5 & 96.6\% \\
+Fan II   & 62.3 & 1.45 [1.09,2.07] & 9  & 0.2\,W  & 3/5 & 55.1\% \\
+DPC I    & 63.7 & 0.90 [0.71,1.12] & 10 & 0.3\,W  & 3/5 & 90.3\% \\
+DPC II   & 62.5 & 1.15 [0.85,1.42] & 9  & 9.3\,W  & 3/5 & 85.4\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Sequence-model transfer (median over $8 \times 8$ matrix).}
+\label{tab:transfer-sequence}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Condition & Macro $F_1$ & $F_1$ (STBY) & MAE (s) \\
+\midrule
+Trained on target          & \textbf{0.695} & \textbf{0.539} & \textbf{16.4} \\
+Same-type transfer         & 0.511          & 0.479          & 36.7 \\
+Cross-type (src. scaler)   & 0.286          & 0.076          & 70.8 \\
+Cross-type (tgt. scaler)   & 0.374          & 0.149          & 44.2 \\
+\textsc{persistence}       & 0.629          & 0.463          & 28.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-dataset application. C3 and C4 require current and power-factor channels; both are undefined on single-channel records.}
+\label{tab:crossdataset}
+\scriptsize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & CNC (+ ctrl) & PV inverter ($-$ ctrl) \\
+\midrule
+Physics evaluable   & 3/5      & 3/5 \\
+Checks passed       & \textbf{3/3} & 2/3 \\
+Flicker             & 0.00\%   & 0.00\% \\
+Inferred STANDBY    & 186\,h @ 179\,W & 42\,h @ 444\,W \\
+Productive at night & 7.9\%    & 0.0\% \\
+Productive at midday& 34.2\%   & 54.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[htbp]
+\centering
+\caption{Summary of principal quantitative findings.}
+\label{tab:results-summary}
+\scriptsize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}p{7cm}r@{}}
+\toprule
+Finding & Value \\
+\midrule
+Flicker: GMM alone & 66.9\% \\
+Flicker: GMM--HMM  & 44.5\% \\
+Flicker: +min-dwell& \textbf{0.0\%} \\
+Physics: motor machines ($n=4$) & All 5/5 passed \\
+Physics: auxiliary ($n=4$) & All rejected \\
+Labelling CV (all seeds) & $\pm33.7\%$ \\
+Labelling CV (passing seeds) & $\mathbf{\pm3.0\%}$ \\
+Best forecaster & XGBoost: 11.50\,s MAE \\
+XGBoost vs. persistence & $-1.45$\,s, $p_{\text{Holm}} = 7 \times 10^{-4}$ \\
+Neural models vs. persistence & All worse by 4.5--8.0\,s \\
+Proposed vs. static rule (S2) & \textbf{+68.9\,USD/yr}, $p = 0.001$ \\
+Head-room captured (S2) & 7.6\% of 37.6\,USD/yr oracle \\
+Duration forecaster xfer.\ cost & 4.8\% MAE cross-type \\
+Sequence model xfer.\ cost & 86\% $F_1$ loss cross-type \\
+CNC (positive control) & 3/3 checks, 0.0\% flicker \\
+PV inverter (negative ctrl.) & Fails variance ordering \\
+\bottomrule
+\end{tabular}
+\end{table*}
