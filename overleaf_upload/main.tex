@@ -1,0 +1,740 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.7in,top=0.75in,bottom=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{multirow}
+\usepackage[nointegrals]{wasysym}
+\usepackage{graphicx}
+\usepackage{amsthm}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{float}
+
+% Float control — prevent blank gaps at page bottoms
+\raggedbottom
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.80}
+% Tight float spacing
+\setlength{\floatsep}{4pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{4pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{4pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\tabcolsep}{3.5pt}
+% Tighter section spacing
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{6pt plus 2pt minus 2pt}{3pt plus 1pt minus 1pt}
+\titlespacing*{\subsection}{0pt}{4pt plus 2pt minus 1pt}{2pt plus 1pt minus 1pt}
+\titlespacing*{\subsubsection}{0pt}{3pt plus 1pt minus 1pt}{2pt plus 1pt minus 1pt}
+% Tighter equation spacing
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+
+\graphicspath{{figures/}}
+
+\title{\textbf{\Large A Physics-Gated, Label-Free Framework for Industrial Standby Energy Elimination: State Inference, Duration Forecasting and Optimisation-Based Shutdown Decisions}}
+
+\author{Ananthvarshan$^{1*}$\\[3pt]
+\small $^{1}$[Institution withheld for double-blind review]\\
+\small $^{*}$Corresponding author. [author e-mail not disclosed for review]}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent Eliminating industrial standby energy is obstructed by three coupled difficulties: the absence of per-timestamp operating-state labels, unknown idle durations at the moment a decision must be made, and a historical disconnect between state-inference and scheduling literatures. We propose a unified, label-free framework closing the loop from raw 1\,Hz electrical measurements to economically justified shutdown decisions, and evaluate it end-to-end on IMDELD, a public benchmark of eight heavy machines in an operating manufacturing plant. The framework comprises (i)~a Gaussian hidden Markov model with an explicit minimum-dwell constraint and a physics accept/reject loop, (ii)~duration forecasting benchmarked against an untrained persistence reference, and (iii)~optimisation-based shutdown decisions with a derived break-even duration. The accept/reject step is load-bearing: conditioning on a passing physics score collapses the \textsc{standby}-hour coefficient of variation from $\pm33.7\%$ to $\pm3.0\%$. Five neural sequence forecasters are beaten by an untrained persistence reference; only XGBoost clears it, by 1.45\,s MAE. The policy beats the fixed-threshold rule it replaces by $+68.9$\,USD/yr ($p = 0.001$), but cannot be shown to beat the plant's existing behaviour on the 18-day held-out window ($+2.9$\,USD/yr, 95\% CI [$-56, +46$]). Across the facility, the framework correctly identifies motor-driven machines as valid targets, rejects auxiliary machines, and reports facility-wide attainable savings under \$90/yr. All experiment code is open-source.
+
+\smallskip
+\noindent\textbf{Keywords:} industrial standby energy, non-intrusive load monitoring, Gaussian hidden Markov model, physics-gated validation, XGBoost, duration forecasting, break-even decision support, IMDELD, sustainable manufacturing.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+% =====================================================================
+
+\subsection*{The Invisible Energy Drain}
+
+Manufacturing plants worldwide expend a quietly devastating fraction of their electricity in a state that produces nothing: machines energised, motors spinning, power drawn---but no material being processed. An induction motor kept running between production jobs draws continuous magnetising current. Its real power consumption falls to 15--30\% of full-load value, but the power factor collapses below 0.3 and reactive demand surges~\cite{gutowski2006electrical}. ISO~14955-1~\cite{iso14955} codifies this as the \emph{standby state}: distinct from full off (de-energised) and from productive operation, it is a thermodynamic half-state maintained by the motor's magnetic circuit. Critically, Gutowski et al.~\cite{gutowski2006electrical} and Dahmus \& Gutowski~\cite{dahmus2004environmental} established that in discrete-part manufacturing, load-independent standby consumption can exceed the energy actually delivered to the workpiece---making every idle minute not merely wasteful but dominant in the machine's energy budget.
+
+The remedy requires no capital expenditure. No new hardware. No process redesign. It requires only two things: knowing \emph{when} a machine is idle, and knowing \emph{how long} that idle period will last before the next job arrives. With these two pieces of information, any facility manager can apply the classical break-even principle~\cite{mouzon2007operational}: shut down if and only if the energy saved by powering off exceeds the restart cost. If idle durations are long enough, the economics are unambiguous. The global opportunity is enormous---motors account for approximately 70\% of industrial electrical energy~\cite{kara2011unit}---yet most facilities leave this lever untouched because neither condition is met in practice.
+
+\subsection*{Why Neither Condition Is Met Today}
+
+The gap between the theoretical opportunity and practical implementation runs deeper than it first appears. Three mutually reinforcing barriers conspire to keep standby energy in place.
+
+\textbf{Barrier 1 --- No labels exist.} Identifying whether a machine is in standby, working, or off requires a per-timestamp state label. Generating such labels demands instrumenting every machine's contactor, PLC output, or control bus---an infrastructure investment that is unaffordable at scale in existing facilities, and logistically impossible in plants where control systems are heterogeneous, legacy, or proprietary. Manual shift-log annotation does not scale and is inconsistent across operators. The result: energy managers know their machines waste standby power, but have no reliable record of \emph{when} this occurs.
+
+\textbf{Barrier 2 --- Duration is unknown at the moment of decision.} The rich operations-research literature on predictive machine shutdown~\cite{mouzon2007operational,chen2013schedule,frigerio2015energy} universally assumes that idle durations are given by a known arrival process, a deterministic production schedule, or an observable queue length. In a live manufacturing plant, none of these is available to the control system in real time. The next job's arrival depends on upstream process variability, operator decisions, material delays, and shift patterns---none of which are encoded in the machine's own electrical signal. Without a duration estimate, the break-even formula cannot be evaluated.
+
+\textbf{Barrier 3 --- Inference and decision capabilities are siloed.} The non-intrusive load monitoring (NILM) community~\cite{hart1992nonintrusive,kelly2015neuralnilm} has developed sophisticated methods for recovering appliance-level state from aggregate electrical measurements---but their output is a state label, not an action. The energy-aware scheduling community~\cite{frigerio2015energy,chen2013schedule} produces optimal shutdown policies---but takes state and duration as given inputs. Neither community has built the bridge connecting real-time electrical measurements to economically justified, automatically executed shutdown decisions. As Wang et al.~\cite{wang2025bridging} argue in \textit{Nexus}, this structural disconnect between predictive models and the operational decisions they are meant to inform is a central open problem in data-driven energy systems: prediction quality and decision quality must be evaluated together, not separately. Ruan et al.~\cite{ruan2026toward}, also in \textit{Nexus}, add a further caution: unconstrained AI applied directly to physical electrical machinery introduces failure modes that are physically dangerous, not merely statistically suboptimal. Any real deployment must respect physical boundaries as hard constraints, not soft objectives.
+
+\subsection*{Our Approach and Its Significance}
+
+We propose a unified, label-free framework that closes the loop from raw 1\,Hz electrical measurements to economically justified, physically safe shutdown decisions. The framework integrates three stages into a single pipeline: (i)~a physics-gated Gaussian Hidden Markov Model that infers operating states without labels and rejects physically implausible fits automatically; (ii)~a duration forecaster that estimates remaining idle time from calendar and electrical features; and (iii)~an optimisation-based decision layer that derives the break-even threshold analytically and applies a chance constraint to enforce feasibility.
+
+The novelty of this work is not in proposing a new machine learning algorithm. It is in demonstrating that the three-stage integration is non-trivial, that each boundary between stages is a source of error that must be measured and controlled, and that the combined system can be validated---without any ground-truth labels---on eight real industrial machines over months of operation. We evaluate on IMDELD~\cite{martins2018imdeld,imdeld2018dataset}, a fully public benchmark, so every result is reproducible.
+
+\noindent\textbf{Contributions:}
+\begin{itemize}
+  \item \textbf{A physics accept/reject loop} that collapses labelling variance from $\pm33.7\%$ to $\pm3.0\%$ across random initialisation seeds---making unsupervised state inference reproducible for the first time on this scale.
+  \item \textbf{A minimum-dwell decoding rule} that eliminates state-assignment flicker entirely (0.00\% on 7 of 8 machines), where sticky HMM transition priors fail by an arithmetic impossibility at $>10^6$ rows.
+  \item \textbf{A ground-truth-free physics validation battery} of five electromechanical checks (C1--C5) that correctly identifies motor-driven machines as shutdown candidates and rejects all four auxiliary machines (4 of the 8 machines) with no manual intervention.
+  \item \textbf{An anchored forecasting evaluation} showing that five neural sequence models lose to an untrained persistence baseline; only XGBoost, with a 1.45\,s MAE advantage, is worth deploying.
+  \item \textbf{A decision layer with a derived break-even threshold and chance constraint}, shown to beat a fixed-threshold rule by $+68.9$\,USD/yr ($p=0.001$) on 18 days of real factory operation.
+\end{itemize}
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+% =====================================================================
+
+Understanding where this work sits requires tracing four literatures that have each addressed a piece of the problem---and understanding precisely why no existing work addresses all three barriers simultaneously.
+
+\textbf{Machine state identification.} Gaussian Mixture Models (GMMs)~\cite{mclachlan2000finite} and Hidden Markov Models (HMMs)~\cite{rabiner1989tutorial} are the natural tools for inferring discrete operating regimes from continuous electrical signals without labels. Density-based clustering~\cite{ester1996dbscan} offers robustness to noise. Fox et al.~\cite{fox2011sticky} introduced the sticky HMM, adding a self-transition prior $\kappa$ to discourage rapid state switching. However, none of these methods guarantee that the inferred states correspond to physically meaningful machine operating modes. BIC-based model-order selection fails reliably on records of $>10^6$ rows because the log-likelihood gain from adding a Gaussian component grows proportionally to the number of data points, outpacing the logarithmic BIC penalty. More critically, all of these methods produce a state label sequence; none of them provide a mechanism for checking whether that sequence is physically plausible. This paper adds that missing check.
+
+\textbf{Non-intrusive load monitoring (NILM).} Hart's seminal work~\cite{hart1992nonintrusive} established that appliance-level power consumption could be disaggregated from a single aggregate meter reading using step-change detection. The subsequent two decades saw progressively deeper learning architectures applied to this task~\cite{kelly2015neuralnilm,zhang2018seq2point}, with Seq2Point networks achieving strong performance on residential benchmarks. Industrial machinery, however, presents a qualitatively different problem: loads are large (kW-scale), continuously modulated by process variables, governed by multi-hour shift patterns rather than on/off events, and operated in environments where sensor noise, acquisition gaps, and voltage fluctuations are routine. NILM's output is retrospective attribution: it tells you what happened, not what will happen and not what to do about it. It is a monitoring tool, not a decision tool.
+
+\begin{table}[htbp]
+\centering
+\caption{Prior work vs. the three barriers to autonomous standby elimination. \CIRCLE~= fully addressed, \LEFTcircle~= partially, \Circle~= absent.}
+\label{tab:related}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Work & Labels? & Temporal & Duration & Physical & Decision \\
+     &         & model    & forecast & validity & support  \\
+\midrule
+Clustering~\cite{lloyd1982least,ester1996dbscan}      & no  & \Circle     & \Circle & \Circle      & \Circle \\
+Sticky HMM~\cite{fox2011sticky}                       & no  & \CIRCLE     & \Circle & \Circle      & \Circle \\
+NILM~\cite{hart1992nonintrusive,kelly2015neuralnilm}  & yes & \LEFTcircle & \Circle & \Circle      & \Circle \\
+Industrial opt.~\cite{gutowski2006electrical}         & --  & \Circle     & \Circle & \LEFTcircle  & \Circle \\
+Pred. shutdown~\cite{mouzon2007operational}           & --  & \Circle     & \Circle & \Circle      & \CIRCLE \\
+Pred.-decision~\cite{wang2025bridging}                & --  & \LEFTcircle & \Circle & \Circle      & \LEFTcircle \\
+\textbf{This work}  & \textbf{no} & \CIRCLE & \CIRCLE & \CIRCLE & \CIRCLE \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Industrial energy optimisation.} Gutowski et al.~\cite{gutowski2006electrical} and Kara \& Li~\cite{kara2011unit} moved energy analysis from the facility level to the individual machine process level, demonstrating that standby and load-independent losses routinely dominate the machine's energy budget in discrete manufacturing. These works make the economic case for shutdown intervention with rigorous calorimetric and electrical measurement. What they do not provide is an automated inference procedure: the energy measurements in those studies came from hand-instrumented laboratory setups with known ground truth. Translating their findings to an operating facility without instrumentation is precisely the challenge this paper addresses.
+
+\textbf{Predictive shutdown and decision support.} Mouzon et al.~\cite{mouzon2007operational} formalised the break-even framework: a machine should be shut down during idle periods if and only if the idle duration $D$ exceeds the break-even threshold $D^\star = c_{\text{re}} / c_{\text{sb}}$, where $c_{\text{re}}$ is the cost of a restart and $c_{\text{sb}}$ is the standby power cost per unit time. This framework is elegant and practically applicable---but every subsequent paper that builds on it~\cite{chen2013schedule,frigerio2015energy} assumes $D$ is given by a known schedule or stochastic arrival model. No prior work has built a system that \emph{estimates} $D$ from live electrical measurements and feeds that estimate directly into the break-even decision.
+
+\textbf{The prediction-decision gap in energy systems.} Wang et al.~\cite{wang2025bridging} provide the most direct framing of this paper's motivation in the context of modern AI-driven energy systems. They identify a systematic failure mode: predictive models are evaluated on accuracy metrics that have no guaranteed relationship to downstream decision quality. A model that improves MAE by 10\% may improve economic outcomes by 0\% if the error reduction occurs in regime that never triggers a shutdown. Their framework calls for end-to-end evaluation from prediction to economic consequence---precisely the approach taken here. Ruan et al.~\cite{ruan2026toward} extend this argument to the physical safety domain: AI systems deployed on electrical infrastructure must respect hard physical constraints or risk damage to equipment, power quality, and personnel safety. Table~\ref{tab:related} maps all five bodies of prior work against the three barriers. Only this paper addresses all five columns simultaneously.
+
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.25cm,
+  box/.style={rectangle, draw, rounded corners=2pt, fill=blue!5, text width=3.2cm, align=center, font=\scriptsize, inner sep=2.5pt},
+  greenbox/.style={rectangle, draw, rounded corners=2pt, fill=green!20, font=\scriptsize\bfseries, inner sep=2pt},
+  redbox/.style={rectangle, draw, rounded corners=2pt, fill=red!20, font=\scriptsize\bfseries, inner sep=2pt},
+  arrow/.style={thick, ->, >=stealth}
+]
+\node[box] (meas) {\textbf{Electrical Measurements}\\$P, Q, S, I, V, \text{PF}$ @ 1\,Hz};
+\node[box, below=of meas] (prep) {\textbf{Preprocessing}\\spike masking, denoising, standardisation};
+\node[box, below=of prep] (hmm) {\textbf{GMM--HMM State Inference}\\+ minimum-dwell decoding};
+\node[box, below=of hmm] (phys) {\textbf{Physics Battery C1--C5}\\power order, PF gap, current ratio, \dots};
+\node[box, below=of phys] (seq) {\textbf{State Sequence}\\OFF / STANDBY / WORKING / PEAK};
+\node[box, below=of seq] (fore) {\textbf{Duration Forecasting}\\XGBoost, 60\,s epochs};
+\node[box, below=of fore] (dec) {\textbf{Optimisation / Decision Layer}\\derived $D^\star$, chance constraint};
+
+\draw[arrow] (meas) -- (prep);
+\draw[arrow] (prep) -- (hmm);
+\draw[arrow] (hmm) -- (phys);
+\draw[arrow] (phys) -- (seq);
+\draw[arrow] (seq) -- (fore);
+\draw[arrow] (fore) -- (dec);
+
+\node[greenbox, left=0.15cm of phys, yshift=0.2cm] (acc) {accept};
+\node[redbox, right=0.15cm of phys, yshift=0.2cm] (rej) {re-seed};
+\node[right=0.02cm of rej, font=\tiny, align=left] {($< 0.90$)};
+
+\draw[arrow, dashed, red!70!black] (phys.east) -| (rej.south);
+\draw[arrow, dashed, red!70!black] (rej.north) |- ([yshift=0.08cm]hmm.east) node[near start, right, font=\tiny]{new seed};
+\end{tikzpicture}
+\caption{Overall pipeline. Electrical measurements feed a physics-gated state-inference stage; failed fits are re-seeded (dashed arrow). Accepted state sequences drive the forecaster, which in turn feeds the decision layer.}
+\label{fig:pipeline}
+\end{figure}
+
+% =====================================================================
+\section{Dataset \& Preprocessing}
+\label{sec:dataset}
+% =====================================================================
+
+\subsection{The IMDELD Benchmark}
+
+\textbf{IMDELD}~\cite{martins2018imdeld,imdeld2018dataset} is a fully public, 1\,Hz three-phase electrical measurement dataset recorded from eight industrial machines in an operating Brazilian poultry-feed pellet plant. It is the only open dataset providing multi-machine, long-duration, 1\,Hz six-channel recordings from a real production facility---making it the natural evaluation ground for a framework that must work without labels, without controlled experiments, and without knowing a machine's identity in advance.
+
+The eight machines fall into two physically distinct groups. \emph{Motor-driven machines}: two pelletizers and two milling machines, all driven by induction motors. These machines have a genuine energised-idle state: when idle, the motor draws magnetising current, and the inferred STANDBY clusters sit at 4.2--5.4\,kW (Table~\ref{tab:physics-summary}). \emph{Auxiliary machines}: two exhaust fans and two double-pole contactors (DPC), whose inferred ``STANDBY'' clusters draw only 0.2--9.3\,W. These machines either run continuously or are switched in binary fashion; they do not have an energised-idle state amenable to shutdown-based energy recovery.
+
+Six measurement channels are used throughout: active power ($P$, W), reactive power ($Q$, VAr), apparent power ($S$, VA), line current ($I$, A), supply voltage ($V$, V), and power factor (PF, dimensionless). No state labels of any kind are provided in the dataset. The plant's published shift calendar---weekday operation from 06:00 to 17:00 and from 22:00 to 24:00 (halt 17:00--22:00), closed weekends---is used exclusively as external validation evidence for the inferred state sequences, never as a model input.
+
+\subsection{Data Coverage and Gaps}
+
+Coverage across the eight machines is uneven and far from calendar-complete. Pelletizer~I, the primary testbed, spans a 155-day calendar window but contains only 63.4 days of actual recorded data across 74 acquisition segments; 31 acquisition gaps, ranging from minutes to days, account for the remainder. The two milling machines cover only 12.2 of their 43-day calendar window, fragmenting into 1\,082 and 580 non-contiguous segments respectively.
+
+This fragmentation is not an artefact to be corrected; it reflects real industrial recording conditions and must be treated honestly. \emph{All annualised figures in this paper are scaled by covered time, not by calendar span.} A machine with 12.2 covered days whose standby rate is 5.5\,h/day is not being compared on equal terms with a machine having 63.4 covered days at 1.4\,h/day; care is taken to flag milling machine results as fragmentation-limited throughout.
+
+\subsection{Preprocessing Pipeline}
+
+Three deterministic, parameter-transparent steps are applied identically to every machine, in every run, without machine-specific tuning:
+
+\noindent\textbf{(1) Spike masking.} At 1\,Hz, instantaneous voltage transients from motor starts, contactor switching, and power-line events appear as isolated large-magnitude outliers. A rolling median absolute deviation (MAD) filter with window 11 samples and threshold $5\times\text{MAD}$ identifies these spikes. Flagged rows are excluded from model fitting but retained in the full record; removing them would destroy the row-count-to-seconds correspondence on which episode durations depend.
+
+\noindent\textbf{(2) OFF-state denoising.} When a machine is fully de-energised ($P < 5$\,W), residual sensor noise produces small non-zero readings that could mislead the GMM into treating noise as a distinct cluster. Rows with $P < 5$\,W receive a rolling median with window 5 samples, suppressing sensor noise in the de-energised state without touching on-state dynamics.
+
+\noindent\textbf{(3) Feature standardisation.} The channels $P$, $Q$, $S$, and $I$ are right-skewed with heavy tails dominated by peak-load events. These are $\log_{1\text{p}}$-transformed to compress the dynamic range before model fitting. All six channels are then jointly $z$-scored (zero mean, unit variance) using statistics computed on the spike-masked, denoised record. Joint standardisation ensures that no single channel dominates the GMM covariance by scale alone.
+
+% =====================================================================
+\section{Proposed Methodology}
+\label{sec:method}
+% =====================================================================
+
+The framework connects three stages: physics-gated state inference, duration forecasting, and optimisation-based shutdown decisions. Each stage's output is the next stage's input, so error at any stage propagates forward---motivating the tight error-control mechanisms described below (Figure~\ref{fig:pipeline}).
+
+\subsection{Physics-Gated State Inference}
+\label{sec:state_inference}
+
+\noindent\textbf{GMM initialisation.} A Gaussian Mixture Model with $k=4$ components and full (unconstrained) covariance matrices is fitted on a randomly sampled $200\,000$-row subset via the Expectation-Maximisation (EM) algorithm. The emission density for state $k$ at observation $\mathbf{x}_t \in \mathbb{R}^6$ is:
+\begin{equation}
+p(\mathbf{x}_t \mid z_t = k) = \mathcal{N}(\mathbf{x}_t;\, \bm{\mu}_k,\, \bm{\Sigma}_k)
+\label{eq:emission}
+\end{equation}
+where $\bm{\mu}_k$ and $\bm{\Sigma}_k$ are the component mean and covariance. The choice $k=4$ reflects the four physically distinct operating regimes: OFF, STANDBY, WORKING, and PEAK\_LOAD.
+
+\noindent\textbf{HMM transition learning.} A Gaussian HMM warm-starts its emission parameters from the GMM fit and learns only the $4\times4$ transition matrix $\mathbf{A}$, with $A_{ij} = P(z_t = j \mid z_{t-1} = i)$, via Baum-Welch on 64 contiguous two-hour blocks spread across the record. Learning only the transition matrix, not the emissions, prevents catastrophic forgetting of the physics-informed GMM initialisation.
+
+\noindent\textbf{Viterbi decoding with minimum-dwell enforcement.} The most probable state sequence is recovered via Viterbi decoding applied independently to each acquisition segment. Post-decode, a \textbf{minimum-dwell constraint of $\tau_{\min} = 10$\,s} is enforced: any state run of duration $< \tau_{\min}$ is absorbed into its longer neighbour. This single post-processing step, requiring no model retraining, eliminates flicker completely on 7 of 8 machines (Section~\ref{sec:res:state}).
+
+\noindent\textbf{Physics battery (C1--C5).} Because no ground truth exists, each HMM fit is evaluated against five electromechanical constraints derived from induction-motor theory~\cite{ruan2026toward}. The physics score $s$ is the fraction of checks passed; a fit is accepted only if $s \ge 0.90$, i.e.\ only if every evaluable check passes:
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Check & Physical basis & Criterion \\
+\midrule
+C1 & Power ordering & $\bar{P}_{\text{OFF}} < \bar{P}_{\text{STBY}} < \bar{P}_{\text{WORK}} < \bar{P}_{\text{PEAK}}$ \\
+C2 & OFF at zero & $\bar{P}(\text{OFF}) < 5$\,W \\
+C3 & PF gap at no-load & $\text{PF}_{\text{WORK}} - \text{PF}_{\text{STBY}} \ge 0.40$ \\
+C4 & No-load current ratio & $I_{\text{STBY}}/I_{\text{WORK}} \in [0.25,\,0.50]$ \\
+C5 & Variance ordering & $\sigma_P(\text{OFF}) < \sigma_P(\text{STBY}) < \sigma_P(\text{WORK})$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+C3 and C4 are the load-bearing pair: they encode the induction-motor equivalent-circuit law that magnetising current at no-load is 25--50\% of full-load current, and that the power factor rises sharply from STANDBY to WORKING as the rotor branch becomes increasingly resistive under load. These two checks are undefined on single-channel records (where $Q$ and PF are unavailable) and on non-motor auxiliary devices. Any fit scoring $<0.90$ (i.e.\ failing any check) is discarded and re-fitted with a new random seed, up to three attempts.
+
+\noindent\textbf{Ground-truth-free corroboration.} Three independent evidence streams triangulate the physics-accepted state sequence: (i) C1--C5 themselves; (ii) Otsu's method~\cite{otsu1979threshold} applied independently on $P$ alone to generate a binary productive/idle partition (M1 score); (iii) agreement with the plant's published shift calendar (schedule score, Sch.\%). No single stream is treated as definitive; all three must be mutually consistent.
+
+\subsection{Duration Forecasting}
+\label{sec:forecasting_method}
+
+\noindent\textbf{Window state forecaster.} A sliding-window model receives a 600\,s lookback (60 steps at 10\,s decimation) and predicts the state at each step of a 300\,s horizon (30 steps). For the tree model, each of the 24 engineered channels is summarised over the lookback by its final observed value and sub-block means and standard deviations, giving 217 input columns; the neural architectures receive the raw lookback sequence. Seven architectures are benchmarked: XGBoost~\cite{chen2016xgboost}, Transformer~\cite{nie2023patchtst}, GRU~\cite{cho2014gru}, TCN~\cite{bai2018tcn}, LSTM~\cite{hochreiter1997lstm}, Seq2Seq~\cite{sutskever2014seq2seq}, and an untrained \textsc{persistence} reference that propagates the last observed state forward.
+
+\noindent\textbf{Episode-duration forecaster.} At each 60\,s decision epoch within an idle episode, the duration forecaster receives: elapsed idle time $e$ (s), calendar variables (hour-of-day, day-of-week, shift flag, weekend flag), and statistics of the preceding production run (duration, mean power). It outputs an estimate $\hat{R}$ of remaining idle time $R$. The estimand is the conditional \emph{mean} $\mathbb{E}[R \mid \mathcal{F}_t]$, not the median---because shutdown savings are \emph{affine} in duration: $\text{saving} = c_{\text{sb}} \cdot \max(R - D^\star,\, 0)$, whose expectation is determined by the conditional mean, not by any quantile.
+
+\subsection{Optimisation-Based Shutdown Decision}
+\label{sec:decision_method}
+
+\noindent\textbf{Cost structure.} The decision layer minimises total operational cost over a planning horizon $\mathcal{T}$:
+\begin{equation}
+\min_{x(\cdot)} \;\; c_{\text{sb}}\,h_{\text{sb}} \;+\; c_{\text{re}}\,N_{\text{restart}} \;+\; c_{\text{dl}}\,h_{\text{delay}}
+\label{eq:decision}
+\end{equation}
+where $c_{\text{sb}}$ is standby power cost (USD/s), $c_{\text{re}}$ is restart cost (USD per event), $c_{\text{dl}}$ is production-delay penalty (USD/s), $h_{\text{sb}}$ is total standby hours, $N_{\text{restart}}$ is restart count, and $h_{\text{delay}}$ is total delay incurred by premature shutdowns. At 0.12\,USD/kWh and typical motor nameplate data, $c_{\text{sb}} = P_{\text{sb}} / 3.6\times10^6$ USD/s.
+
+\noindent\textbf{Derived break-even threshold.} Setting $\partial \text{cost}/\partial D = 0$ and solving for the minimum economically justified idle duration gives:
+\begin{equation}
+D^\star \;=\; \frac{c_{\text{re}}}{c_{\text{sb}}}
+\label{eq:breakeven}
+\end{equation}
+This threshold is \emph{derived} from engineering parameters alone---no historical data or tuning is required. Three scenarios (S1: $D^\star = 10$\,min; S2: 60\,min; S3: 240\,min) span the realistic range for induction motors of 4--18\,kW standby power and typical restart costs of \$0.10--\$2.50.
+
+\noindent\textbf{Chance constraint.} Following the physical safety principles of Ruan et~al.~\cite{ruan2026toward} and the decision-quality framework of Wang et~al.~\cite{wang2025bridging}, a feasibility constraint is added: a shutdown is only initiated if the probability of the idle duration exceeding the minimum thermal cool-down period $h_{\text{min}} = 600$\,s is sufficiently high:
+\begin{equation}
+\Pr\bigl(R \ge h_{\text{min}}\bigr) \;\ge\; 0.90
+\label{eq:chance}
+\end{equation}
+This probability is estimated by a separate XGBoost binary classifier trained on the same feature set as the duration forecaster. The chance constraint enforces feasibility independently of expected economic saving: a shutdown that would likely be interrupted before the motor cools is vetoed regardless of the forecast. The policy re-evaluates the decision every 60\,s using the latest duration forecast.
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+% =====================================================================
+
+\textbf{Primary testbed.} All state inference, forecasting, and decision results reported in Sections~\ref{sec:res:state}--\ref{sec:res:decision} use Pelletizer~I as the primary testbed: $5\,474\,431$ 1\,Hz rows spanning 63.4 covered days across 74 acquisition segments. This machine was chosen as the primary testbed because it has the longest continuous coverage, the clearest induction-motor standby signature (C1--C5 all pass), and the most complete decision-layer episode record (394 idle episodes over 18 test days). Section~\ref{sec:res:transfer} and Section~\ref{sec:res:crossdataset} extend to all eight machines and two external datasets.
+
+\textbf{State inference experimental protocol.} Six state-inference configurations are evaluated: $k$-means~\cite{lloyd1982least}, DBSCAN~\cite{ester1996dbscan}, and spectral clustering~\cite{ng2001spectral} (all i.i.d.), GMM i.i.d.~\cite{mclachlan2000finite}, GMM--HMM~\cite{rabiner1989tutorial}, and GMM--HMM + min-dwell (proposed). All models target $k=4$ states. The evaluation protocol uses 64 two-hour blocks, alternating between fitting and evaluation ($230\,400$ rows each) to avoid temporal leakage. Metrics reported: flicker rate (transitions per unit time), binary flicker (fraction of STANDBY runs shorter than the minimum-dwell floor), median dwell duration (s), physics battery score (checks passed / 5), schedule agreement (\%), and total inferred STANDBY hours.
+
+\textbf{Forecasting experimental protocol.} The full Pelletizer~I record is split chronologically into 70\% training, 15\% validation, and 15\% test sets, with windows built inside each split (stride 120\,s), yielding 5\,449 test windows. Each window spans 300\,s at 10\,s resolution (30 steps). The evaluation metric is mean absolute error (MAE) in seconds of STANDBY per window, averaged over all test windows. Seed counts: 15 independent random seeds for XGBoost, 5 for each neural architecture (Transformer, GRU, TCN, LSTM, Seq2Seq), and 1 for the persistence reference (deterministic). Practical significance threshold: a MAE advantage $\ge 1$\,s over persistence is required to justify deployment.
+
+\textbf{Decision evaluation protocol.} The decision layer is evaluated on 394 idle episodes observed in the 18-day held-out factory test block. Economic parameters: electricity price 0.12\,USD/kWh; restart cost $c_{\text{re}}$ varies by scenario; minimum cool-down $h_{\text{min}} = 600$\,s. Bootstrap inference uses 2\,000 day-block resamples over the 18 test days. Three break-even scenarios are tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart). Six policies are compared: never-shutdown, immediate-shutdown, static break-even threshold, ski-rental (elapsed-time rule), proposed (forecast-optimised with chance constraint), and oracle (perfect foresight). Practical significance threshold: 5\,USD/yr.
+
+\textbf{Statistical testing and multiplicity control.} All reported $p$-values use dependence-aware resampling. For state-inference totals, one-week moving-block bootstrap~\cite{kunsch1989jackknife} is used to respect the autocorrelated nature of daily standby cycles. For decision savings, the resampling unit is the factory day (18 blocks). For forecast comparisons, paired test windows are used with Holm's step-down correction~\cite{holm1979simple} applied across all pairwise model comparisons simultaneously. A finding is declared statistically significant only if $p_{\text{Holm}} \le 0.05$ and the effect size exceeds the practical threshold.
+
+% =====================================================================
+\section{Results and Analysis}
+\label{sec:results}
+% =====================================================================
+
+\subsection{State Detection and Physics Validation}
+\label{sec:res:state}
+
+\subsubsection{Clustering and Decoding Comparison}
+
+Six configurations are compared on alternating two-hour blocks (Table~\ref{tab:state-detection}). The Sch.\% column reports agreement with the plant's production calendar (halt 17:00--22:00, no weekends).
+
+\begin{table}[htbp]
+\centering
+\caption{State-inference comparison on pelletizer~I, ordered by flicker (descending). Bin.\% = binary flicker on STANDBY-vs-rest.}
+\label{tab:state-detection}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Flk.\% & Bin.\% & Dwell (s) & Phys. & Sch.\% & STBY (h) \\
+\midrule
+Spectral~\cite{ng2001spectral}        & 98.2 & 98.8 & 2  & 4/5 & 89.0 & 15.01 \\
+$k$-means~\cite{lloyd1982least}   & 78.2 & 49.1 & 2  & 5/5 & 84.4 & 4.38 \\
+GMM i.i.d.~\cite{mclachlan2000finite} & 66.9 & 53.6 & 3  & 5/5 & 84.5 & 4.17 \\
+DBSCAN~\cite{ester1996dbscan}     & 62.5 & 50.3 & 4  & 5/5 & 84.4 & 4.34 \\
+GMM--HMM~\cite{rabiner1989tutorial}   & 44.5 & 44.7 & 13 & 5/5 & 84.5 & 4.16 \\
+\textbf{+min-dwell (Ours)} & \textbf{0.00} & \textbf{0.00} & \textbf{92.5} & 5/5 & 84.5 & 4.20 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{The decoding rule matters; the emission model does not.} $k$-means, DBSCAN, and GMM all pass 5/5 physics checks and recover 4.17--4.38\,h of STANDBY despite spanning a 16-point flicker range. Switching from i.i.d.\ to Viterbi decoding cuts flicker from 66.9\% to 44.5\% and quadruples median dwell (3\,s to 13\,s). The 10\,s minimum-dwell constraint takes flicker to exactly 0.00\% and raises median dwell to 92.5\,s at no measurable cost to physics compliance or STANDBY totals (Figure~\ref{fig:state-detection}).
+
+Spectral clustering is the instructive failure: 15.01\,h STANDBY ($3.6\times$ other methods), 98.8\% binary flicker, and a no-load current ratio of 0.001 (outside [0.25, 0.50]), yet simultaneously the \emph{highest} schedule agreement (89.0\%). A partition that over-assigns non-productive labels trivially inflates schedule agreement, which is why no single metric suffices. Failing the current-ratio check (physics 4/5, score $0.80 < 0.90$), it is correctly rejected by the pipeline.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_state_detection.png}
+\caption{Six state-inference configurations. (A)~Flicker vs. median dwell; arrows trace same GMM emissions (i.i.d.\ $\to$ Viterbi $\to$ +min-dwell). (B)~Inferred STANDBY hours. Spectral clustering (hatched) fails a physics check (4/5) while assigning $3.6\times$ the STANDBY of the other methods and scoring the highest schedule agreement (89.0\%).}
+\label{fig:state-detection}
+\end{figure}
+
+
+\subsubsection{Why a Transition Prior Cannot Remove Flicker}
+
+The sticky-prior approach fails arithmetically. Setting $\kappa = 30$ places 30 pseudo-observations against 576\,000 real transitions (ratio 1:19\,200). Even scaling to $\kappa = 575\,920$ leaves flicker at 50.2\%. In Viterbi decoding, the transition penalty is bounded at $\log(p_{\text{self}}/p_{\text{switch}}) = 9.23$\,nats. The emission log-likelihood gap between the best and second-best state has median $27.8$\,nats and 90th percentile $41\,701$\,nats; at 55.7\% of timesteps the emission signal overwhelms the transition penalty. The minimum-dwell constraint is the only effective remedy (Table~\ref{tab:min-dwell}, Figure~\ref{fig:min-dwell}).
+
+\begin{table}[h!]
+\centering
+\caption{Minimum-dwell floor sweep on pelletizer~I. Flicker collapses to 0\% at the first non-zero floor; physics and total STANDBY are unchanged.}
+\label{tab:min-dwell}
+\scriptsize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Min.\ dwell & Flicker\% & Med.\ dwell (s) & Physics & STBY (h) \\
+\midrule
+0\,s  & 64.09 & 4   & 4/5 & 5.34 \\
+\textbf{10\,s} & \textbf{0.00} & \textbf{153} & 4/5 & 5.34 \\
+30\,s & 0.00  & 327 & 4/5 & 5.37 \\
+60\,s & 0.00  & 436 & 4/5 & 5.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_min_dwell.png}
+\caption{Minimum-dwell floor sweep on pelletizer~I. (A)~Flicker (all states and STANDBY-vs-rest) collapses to 0.00\% from the first non-zero floor (10\,s) onward. (B)~Median dwell rises with the floor while the inferred STANDBY total does not move.}
+\label{fig:min-dwell}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-machine physics results and flicker after minimum-dwell constraint. Motor machines pass 5/5; auxiliary machines are rejected.}
+\label{tab:physics-summary}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Machine & Physics & Flicker & STBY (h/d) & $P_{\text{sb}}$ \\
+\midrule
+\textit{Motor-driven} \\
+Pelletizer~I  & 5/5 & 0.00\% & 1.40 & 4.2\,kW \\
+Pelletizer~II & 5/5 & 0.00\% & 1.85 & 4.5\,kW \\
+Milling~I     & 5/5 & 0.17\% & 5.52 & 4.6\,kW \\
+Milling~II    & 5/5 & 0.00\% & 5.27 & 5.4\,kW \\
+\midrule
+\textit{Auxiliary} \\
+Exhaust Fan~I  & 4/5 & 0.00\% & 8.73 & 0.3\,W \\
+Exhaust Fan~II & 3/5 & 0.00\% & 1.45 & 0.2\,W \\
+Contactor~I    & 3/5 & 0.00\% & 0.90 & 0.3\,W \\
+Contactor~II   & 3/5 & 0.00\% & 1.16 & 9.3\,W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Physics Validation and Seed Reproducibility}
+
+\textbf{Cross-machine validation (Table~\ref{tab:physics-summary}).} The two pelletizers and two milling machines pass all five physics checks with STANDBY clusters at 4.2--5.4\,kW, power-factor separation (productive minus STANDBY) of 0.52--0.72, and no-load current ratios 0.33--0.43 (within motor band [0.25, 0.50]). The four auxiliary machines fail: STANDBY clusters at 0.2--9.3\,W with current ratios 0.002--0.009. The framework correctly flags them as lacking an energised-idle state.
+
+\textbf{Seed reproducibility.} Across 10 seeds on identical data, STANDBY totals span 13.8--121.6\,h (CV 33.7\%). Three seeds converge on wrong clusters (Table~\ref{tab:failing-seeds}). The physics battery scores exactly those three at $< 0.90$. Conditioning on passing seeds collapses the spread to $\pm3.0\%$ ($92.4 \pm 2.8$\,h). The physics battery is a necessary acceptance criterion that makes labelling reproducible.
+
+\begin{table}[h!]
+\centering
+\caption{Representative failing seeds on Pelletizer~I. The physics battery correctly rejects all three.}
+\label{tab:failing-seeds}
+\scriptsize
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Seed & Physics & STBY (h) & Mean $P$ & Interpretation \\
+\midrule
+6 & 0.80 & 121.6 & 12\,961\,W & loaded running state \\
+8 & 0.60 & 63.2  & 0.8\,W     & OFF band \\
+9 & 0.60 & 13.8  & 1.1\,W     & OFF band \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Forecasting Model Comparison}
+\label{sec:res:forecast}
+
+Seven models are evaluated on 5\,449 held-out test windows from a chronological 70/15/15 split (Table~\ref{tab:forecasting}).
+
+\begin{table}[htbp]
+\centering
+\caption{Forecasting comparison on 5\,449 held-out windows of pelletizer~I, mean\,$\pm$\,s.d.\ over seeds. Lower MAE is better.}
+\label{tab:forecasting}
+\scriptsize
+\begin{tabular}{@{}lrcrr@{}}
+\toprule
+Model & Seeds & STBY $F_1$ & MAE (s) & Params \\
+\midrule
+\textbf{XGBoost}~\cite{chen2016xgboost} & 15 & $\mathbf{0.689 \pm 0.003}$ & $\mathbf{11.50 \pm 0.11}$ & 236 trees \\
+\textsc{persistence} (untrained) & 1 & 0.682 & 12.95 & 0 \\
+Transformer~\cite{nie2023patchtst} & 5 & $0.595 \pm 0.032$ & $17.45 \pm 3.13$ & 310k \\
+GRU~\cite{cho2014gru} & 5 & $0.599 \pm 0.073$ & $17.68 \pm 5.59$ & 122k \\
+TCN~\cite{bai2018tcn} & 5 & $0.588 \pm 0.050$ & $18.66 \pm 3.29$ & 131k \\
+Vanilla LSTM~\cite{hochreiter1997lstm} & 5 & $0.578 \pm 0.036$ & $19.12 \pm 3.01$ & 94k \\
+Seq2Seq LSTM~\cite{sutskever2014seq2seq} & 5 & $0.561 \pm 0.064$ & $20.90 \pm 4.74$ & 161k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Every neural architecture loses to the untrained reference.} Persistence reaches 12.95\,s MAE and $F_1 = 0.682$. The five sequence models score 17.45--20.90\,s---margins of 4.5--8.0\,s worse, all at $p_{\text{Holm}} < 10^{-4}$ and all far above the 1\,s practical threshold. Their seed variance ($\sigma_{\text{MAE}} = 3.01$--$5.59$\,s) compounds the problem; by contrast, XGBoost's 15-seed standard deviation is just 0.11\,s. Seq2Seq LSTM is the worst of the seven, losing to persistence by 7.95\,s while requiring 161k parameters.
+
+\textbf{XGBoost is the only trained model that clears the persistence reference.} Advantage: 1.45\,s MAE ($p_{\text{Holm}} = 7 \times 10^{-4}$, above the 1\,s threshold). It is also 13--29$\times$ more stable across seeds ($\sigma_{F_1} = 0.003$ vs.\ 0.032--0.073 for neural models, Figure~\ref{fig:seed-stability}). On the Friedman rank test (5 seeds $\times$ 6 trained models), XGBoost ranks 1.00 and Seq2Seq 5.00 ($\chi^2 = 12.77$, $p = 0.026$). Shapley attribution puts 43.5\% of XGBoost's mean $|\phi|$ on the final observed lookback value---the model is an intelligent refinement of persistence.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_seed_stability.png}
+\caption{STANDBY $F_1$ by training seed for all seven forecasters. XGBoost's 15 seeds span 0.009; neural architectures span 0.081--0.166. Persistence: untrained reference ($F_1 = 0.682$). Ringed: seed 0.}
+\label{fig:seed-stability}
+\end{figure}
+
+\subsection{Decision Layer Evaluation}
+\label{sec:res:decision}
+
+We compare five policies against the observed status quo and an oracle across three restart scenarios: S1 ($D^\star = 10$\,min), S2 (60\,min), S3 (240\,min), using 2\,000 bootstrap draws over 18 factory days (Table~\ref{tab:decision-policies}).
+
+\begin{table}[htbp]
+\centering
+\caption{Policy comparison: annual saving vs. status quo (USD/yr) with 95\% day-block bootstrap intervals.}
+\label{tab:decision-policies}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Policy & S1 (10\,min) & S2 (60\,min) & S3 (240\,min) \\
+\midrule
+Never shutdown   & $-219.8\,[-334,-132]$ & $-157.1\,[-276,-65]$  & $+68.6\,[-84,+213]$ \\
+Immediate        & $-219.7\,[-338,-126]$ & $-307.5\,[-430,-212]$ & $-623.4\,[-774,-478]$ \\
+Static break-even& $-166.7\,[-290,-71]$  & $-66.0\,[-196,+24]$   & $+6.3\,[-170,+168]$ \\
+Ski-rental       & $-46.7\,[-93,-7]$     & $+0.0\,[-25,+29]$     & $+30.4\,[-79,+155]$ \\
+\textbf{Proposed}& $\mathbf{-28.5\,[-79,+1]}$ & $\mathbf{+2.9\,[-56,+46]}$ & $\mathbf{+94.5\,[-58,+237]}$ \\
+Oracle           & $+25.5\,[+15,+38]$    & $+37.6\,[+17,+61]$    & $+160.8\,[+65,+266]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Strongest result: paired contrast against the static rule.} Because both policies are scored on the same bootstrap resample, day-to-day variance cancels. The proposed policy beats the static rule by $+138.2$\,USD/yr (S1, $p < 0.001$), $+68.9$\,USD/yr (S2, $p = 0.001$), and $+88.3$\,USD/yr (S3, $p < 0.001$), all $p \le 0.001$. Adaptive thresholds that adjust to forecasted remaining idle time significantly outperform a fixed rule.
+
+\textbf{The policy cannot be shown to beat the status quo.} In S2 the point estimate is $+2.9$\,USD/yr against a 95\% interval of [$-56, +46$]---indistinguishable from zero. The binding constraint is the 18-day test sample; no estimator narrows these intervals further. The oracle gap is real: only 7.6\% of attainable head-room (37.6\,USD/yr) is captured, because the episode-duration forecaster's $\approx2.5$\,h MAE causes many uneconomic shutdowns. Figure~\ref{fig:economic-plane} shows economic sensitivity over the $(E_r, c_{\text{dl}})$ plane.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_economic_plane.png}
+\caption{Economic sensitivity at 0.12\,USD/kWh. (A)~Derived break-even $D^\star$. (B)~Annual saving under proposed policy. (C)~Energy saved over test window.}
+\label{fig:economic-plane}
+\end{figure}
+
+\subsubsection{Decision-Layer Component Ablation}
+
+\begin{table}[htbp]
+\centering
+\caption{Decision-layer component ablation, scenario S2, pelletizer~I.}
+\label{tab:ablation-decision}
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & USD/yr \\
+\midrule
+Static break-even (baseline) & $-66.0\,[-196,+24]$ \\
+Ski-rental (no forecaster)   & $+0.0\,[-25,+29]$ \\
++ Log-median estimand (wrong) & $-28.6\,[-155,+49]$ \\
++ No chance constraint       & $-15.0\,[-63,+26]$ \\
+\textbf{+ Chance constraint (Proposed)} & $\mathbf{+2.9\,[-56,+46]}$ \\
+Oracle                       & $+37.6\,[+17,+61]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Targeting the conditional mean rather than the log-median provides the single largest improvement: $+31.5$\,USD/yr (Table~\ref{tab:ablation-decision}). The chance constraint contributes a further $+17.8$\,USD/yr to the point estimate, although its interval still spans zero; with it, the policy makes 15 shutdowns with 2 minimum-off violations.
+
+\subsection{Multi-Machine Generalisation and Transfer}
+\label{sec:res:transfer}
+
+\subsubsection{Generalisation Across All Eight Machines}
+
+The minimum-dwell result holds universally: before the constraint, flicker ranges 26.7\%--77.7\%; after it, 7 of 8 machines reach 0.00\%; milling~I reaches 0.17\% due to its 1\,082-segment fragmentation (Table~\ref{tab:multimachine}, Figure~\ref{fig:standby-hours}).
+
+The M1 agreement score corroborates the inferred STANDBY label independently via Otsu's method ($M1 \ge 97.7\%$ for all four motor machines). The decision layer is well-posed on only 3 of 8 machines. On the four auxiliary machines (STANDBY draw 0.2--9.3\,W) the decision problem is degenerate; pelletizer~II is never observed restarting from OFF. Facility-wide attainable savings sum to $< \$90$/yr.
+
+\begin{table}[htbp]
+\centering
+\caption{Per-machine characterisation. $n_b$: weekly bootstrap blocks. M1: agreement with independent Otsu threshold classifier.}
+\label{tab:multimachine}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Machine & Cov.\ (d) & STBY (h/d) & $n_b$ & $P_{\text{sb}}$ & Phys. & M1 \\
+\midrule
+\textit{Motor-driven} \\
+Pel. I   & 63.4 & 1.40 [1.15,1.63] & 10 & 4.2\,kW & 5/5 & 99.4\% \\
+Pel. II  & 62.4 & 1.85 [1.47,2.28] & 9  & 4.5\,kW & 5/5 & 99.7\% \\
+Mill. I  & 12.2 & 5.52 [4.58,6.23] & 2  & 4.6\,kW & 5/5 & 98.1\% \\
+Mill. II & 12.2 & 5.27 [4.44,5.89] & 2  & 5.4\,kW & 5/5 & 97.7\% \\
+\midrule
+\textit{Auxiliary} \\
+Fan I    & 63.7 & 8.73 [7.31,10.03] & 10 & 0.3\,W  & 4/5 & 96.6\% \\
+Fan II   & 62.3 & 1.45 [1.09,2.07] & 9  & 0.2\,W  & 3/5 & 55.1\% \\
+DPC I    & 63.7 & 0.90 [0.71,1.12] & 10 & 0.3\,W  & 3/5 & 90.3\% \\
+DPC II   & 62.5 & 1.16 [0.85,1.42] & 9  & 9.3\,W  & 3/5 & 85.4\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_standby_hours.png}
+\caption{STANDBY hours per covered day with 95\% weekly-block intervals. Blue: physics battery passes 5/5 (motor-driven machines). Grey: physics battery fails (rejected auxiliary machines). Hatched: fewer than four weekly blocks, so the interval is not usable (Mill-I, Mill-II). Number inside each bar: weekly blocks available ($n_b$).}
+\label{fig:standby-hours}
+\end{figure}
+
+\subsubsection{Decision Forecaster Transfer}
+
+The episode-duration forecaster degrades only 4.8\% in MAE across machine types (within-machine 11\,118\,s; cross-type 11\,653\,s). Shapley attribution explains why: 82.4\% of mean $|\phi|$ belongs to factory calendar features. A model that is four-fifths plant timetable transfers between machines sharing the same shift schedule---and nowhere else.
+
+\subsubsection{Sequence Forecaster Transfer}
+
+By contrast, the window sequence model loses 86\% of STANDBY $F_1$ crossing machine types ($\Delta F_1 = 0.384, p = 0.008, d = +1.75$, Table~\ref{tab:transfer-sequence}, Figure~\ref{fig:transfer}). The sequence model draws 20\% of its Shapley attribution from supply voltage and only 11.6\% to calendar features. What transfers is the plant timetable, not the machine's electrical fingerprint.
+
+\begin{table}[h!]
+\centering
+\caption{Sequence-model transfer (median over $8 \times 8$ matrix).}
+\label{tab:transfer-sequence}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Condition & Macro $F_1$ & $F_1$ (STBY) & MAE (s) \\
+\midrule
+Trained on target          & \textbf{0.695} & \textbf{0.539} & \textbf{16.4} \\
+Same-type transfer         & 0.511          & 0.479          & 36.7 \\
+Cross-type (src. scaler)   & 0.286          & 0.076          & 70.8 \\
+Cross-type (tgt. scaler)   & 0.374          & 0.149          & 44.2 \\
+\textsc{persistence}       & 0.629          & 0.463          & 28.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_transfer_matrices.png}
+\caption{Transfer matrices. (A)~Duration forecaster: error varies more down columns than across rows (target drives error). (B)~Sequence model: bright diagonal (machine-specific electrical structure does not transfer).}
+\label{fig:transfer}
+\end{figure}
+
+\subsubsection{Cross-Dataset Validation}
+\label{sec:res:crossdataset}
+
+The pipeline is applied unchanged to a CNC machining centre (positive control, 348 days) and a photovoltaic inverter (negative control, 86 days). Table~\ref{tab:crossdataset} and Figure~\ref{fig:crossdataset} report results. On the CNC, the partition is physically correct: OFF 0\,W, STANDBY 179\,W, WORKING 2.24\,kW, PEAK 5.70\,kW. On the PV inverter, the pipeline produces 42\,h of apparent STANDBY at 444\,W on a device that cannot be shut down. Of three evaluable checks, 2 pass and 1 fails (variance ordering, by 2\%). This exposes a genuine limitation: C3 and C4 are undefined on single-channel records. Single-channel deployments require external admissibility checks.
+
+\begin{table}[h!]
+\centering
+\caption{Cross-dataset application. C3 and C4 require current and power-factor channels; both are undefined on single-channel records.}
+\label{tab:crossdataset}
+\scriptsize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & CNC (+ ctrl) & PV inverter ($-$ ctrl) \\
+\midrule
+Physics evaluable   & 3/5      & 3/5 \\
+Checks passed       & \textbf{3/3} & 2/3 \\
+Flicker             & 0.00\%   & 0.00\% \\
+Inferred STANDBY    & 186\,h @ 179\,W & 42\,h @ 444\,W \\
+Productive at night & 7.9\%    & 0.0\% \\
+Productive at midday& 34.2\%   & 54.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_cross_dataset.png}
+\caption{(A)~Physics checks on IMDELD reference and single-channel records. C3 and C4 are the only power-magnitude-independent checks. (B)~The inverter is productive at 0.0\% of nights; rejection rests on a diurnal signal rather than a physical one.}
+\label{fig:crossdataset}
+\end{figure}
+
+\subsection{Summary of Key Results}
+\label{sec:res:summary}
+
+Table~\ref{tab:results-summary} consolidates all principal quantitative findings across the experimental stages of the framework.
+
+\begin{table*}[htbp]
+\centering
+\caption{Consolidated quantitative summary of key findings across all four pipeline stages.}
+\label{tab:results-summary}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}p{6.5cm}r@{}}
+\toprule
+Metric & Finding / Result \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\textbf{State Inference}}} \\
+Flicker: GMM i.i.d.\ alone    & 66.9\% \\
+Flicker: GMM--HMM             & 44.5\% \\
+Flicker: +min-dwell (ours)    & \textbf{0.00\%} \\
+Spectral STBY (rejected)      & 15.01\,h (physics 4/5, rejected) \\
+Min-dwell median dwell @ 10\,s & 153\,s \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\textbf{Physics Battery Validation}}} \\
+Motor machines ($n=4$)        & All 5/5 pass \\
+Auxiliary machines ($n=4$)    & All rejected ($<4/5$) \\
+Seed CV --- unconstrained    & $\pm33.7\%$ \\
+Seed CV --- physics-accepted  & $\mathbf{\pm3.0\%}$ \\
+Emission gap median / p90     & 27.8 / 41\,701\,nats \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\textbf{Duration Forecasting}}} \\
+XGBoost MAE (15 seeds)        & $\mathbf{11.50 \pm 0.11}$\,s \\
+Persistence reference MAE     & 12.95\,s \\
+XGBoost advantage vs.\ ref.   & 1.45\,s ($p_{\text{Holm}} = 7\times10^{-4}$) \\
+Neural models vs.\ ref.       & all worse by 4.5--8.0\,s ($p_{\text{Holm}} < 10^{-4}$) \\
+XGBoost $F_1$ (STANDBY)       & $0.689 \pm 0.003$ \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\textbf{Decision Layer Evaluation}}} \\
+Proposed vs.\ status quo (S2) & $+2.9\,[-56,+46]$\,USD/yr \\
+Proposed vs.\ static rule (S2)& $\mathbf{+68.9}$\,\textbf{USD/yr} ($p=0.001$) \\
+Oracle head-room captured     & 7.6\% (of 37.6\,USD/yr) \\
+Chance constraint gain        & $+17.8$\,USD/yr \\
+Conditional mean gain         & $+31.5$\,USD/yr \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\textbf{Generalisation \& Transfer}}} \\
+Duration forecaster transfer  & 4.8\% MAE degradation \\
+Sequence model transfer       & 86\% $F_1$ loss cross-type \\
+CNC machining centre (+ctrl.) & 3/3 checks pass, 0.0\% flicker \\
+PV inverter ($-$ctrl.)        & 1/3 check fails (var.\ order) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================
+\section{Industrial Practicalities \& Edge Deployment}
+\label{sec:practical}
+% =====================================================================
+
+A framework that works in a research evaluation is only valuable if it can be deployed in a live plant. This section documents the concrete engineering properties of the proposed system that determine its operational feasibility.
+
+\textbf{Inference cadence.} The decision layer re-evaluates every 60\,s, and each evaluation requires only a single forward pass of two gradient-boosted tree ensembles (duration regressor and chance-constraint classifier) over a handful of features. The physics battery is applied once per machine at commissioning time. The computational load is therefore small relative to the minute-granularity of industrial scheduling and SCADA polling cycles. Formal latency benchmarking on edge hardware was not part of this study.
+
+\textbf{Compute and memory footprint.} The window forecaster is a 236-tree XGBoost ensemble. The GMM--HMM state model consists of four six-dimensional Gaussian emissions (means and full covariances) and a $4\times4$ transition matrix---fewer than 150 parameters. Models of this size are compatible with industrial edge gateways rather than server-class infrastructure, although on-device deployment was not evaluated here.
+
+\textbf{Sensor and channel requirements.} Six 1\,Hz measurement channels are required: active power ($P$), reactive power ($Q$), apparent power ($S$), line current ($I$), supply voltage ($V$), and power factor (PF). These are available from any IEC 61557-compliant power analyser, modern smart meter, or energy monitoring module. No specialised hardware is needed beyond what many facilities already deploy for energy auditing. \emph{Single-channel deployments} (active power only) lose physics checks C3 and C4, the two electromechanically discriminating tests for induction-motor no-load state. Without them, the physics battery cannot distinguish an energised-idle motor from a lightly loaded fan. Such deployments require an external machine-type admissibility check before the framework is applied~\cite{ruan2026toward}.
+
+\textbf{Automatic machine-type screening.} The physics battery self-identifies which machines in a facility are amenable to shutdown-based energy recovery. No manual classification, no PLC interrogation, and no operator knowledge of machine type is required. In this study, the framework autonomously sorted all eight machines into two groups: motor-driven machines (4/4 pass C1--C5, valid shutdown targets) and auxiliary machines (4/4 fail the no-load current-ratio check C4, automatically excluded). This property is essential for facility-wide deployment where energy teams cannot perform machine-by-machine audits at scale.
+
+\textbf{Control system integration.} The decision engine outputs a single binary signal---\emph{shutdown recommended: yes/no}---every 60\,s. This signal is compatible with any SCADA, BMS, or PLC relay interface via standard industrial communication protocols (Modbus TCP, OPC-UA, or dry-contact relay). The derived break-even threshold $D^\star = c_{\text{re}}/c_{\text{sb}}$ is computed once per machine from nameplate standby power and a single measured restart event; it does not require re-calibration unless the production schedule or electricity tariff changes materially. No continuous cloud connectivity or remote data uplink is required: the model runs entirely at the edge.
+
+\textbf{Re-commissioning trigger.} Because acceptance is defined by the physics score, the same score can be recomputed on each new 64-block fitting window. A drop below the 0.90 acceptance threshold on a previously accepted machine---indicating a change in its electrical signature (e.g.\ load modification or winding degradation)---would trigger re-fitting with a fresh seed, so that the framework flags equipment change rather than silently producing incorrect state labels. This monitoring mode is a deployment proposal and was not exercised in the present evaluation.
+
+% =====================================================================
+\section{Limitations \& Future Work}
+\label{sec:limitations}
+% =====================================================================
+
+This paper reports results honestly, including negative ones. The following limitations are not speculative---each is directly evidenced by the experimental results.
+
+\textbf{Limitation 1: The economic sample is too small to confirm net benefit.} The decision layer is evaluated on 18 factory days containing 394 idle episodes. The proposed policy's point estimate of $+2.9$\,USD/yr (S2) sits inside a 95\% bootstrap interval of [$-56, +46$]\,USD/yr---statistically indistinguishable from zero. Decomposing the variance: fitting variance across 10 seeds contributes $\pm0.6$\,USD/yr; day-to-day sampling variance contributes $\pm50$\,USD/yr. No forecasting or decision improvement can close a $\pm50$\,USD/yr sampling interval on 18 days. As Wang et al.~\cite{wang2025bridging} argue, the gap between predictive accuracy and confirmed economic value cannot be bridged without an independent, longer-horizon operational record; a substantially longer held-out record is the only remedy.
+
+\textbf{Limitation 2: Milling machine results are fragmentation-limited.} The two milling machines produce 5.5\,h/day of inferred STANDBY, the highest of any motor-driven machine---but this figure rests on only 12.2 covered days fragmented across 1\,082 acquisition segments, yielding just 2 usable weekly bootstrap blocks. When the decision layer is applied to milling machines, the episode-duration forecaster degrades severely: forecast MAE reaches 18\,200\,s (against 9\,034\,s on pelletizer~I), and the decision layer loses $>\$1\,000$/yr (1\,041 and 1\,256\,USD/yr). These machines cannot be annualised; they illustrate the ceiling on frameworks applied to data-sparse, heavily fragmented records.
+
+\textbf{Limitation 3: The duration forecaster is site-specific, not cross-site portable.} Shapley attribution assigns 82.4\% of the episode-duration forecaster's predictive power to factory calendar features (hour-of-day, shift flag, weekend flag). While this explains why the model transfers across machines within the same plant (same shift schedule), it also means the model cannot be expected to transfer to a facility with a different production calendar; zero-shot transfer of the pelletizer~I forecaster to the CNC record yields a Spearman correlation of $-0.245$. The window forecaster has a related site dependence: 20\% of its Shapley attribution falls on supply voltage, an indirect and site-specific proxy for load on the facility's distribution network. Cross-site deployment therefore requires retraining on local data.
+
+\textbf{Limitation 4: Four hyperparameters are fixed, not learned.} The minimum-dwell floor ($\tau_{\min} = 10$\,s), the number of fitting blocks (64 two-hour blocks), the number of GMM/HMM states ($k=4$), and the physics acceptance threshold (0.90) are set by domain knowledge and held fixed across all eight machines. A formal sensitivity analysis over these four parameters has not been conducted; it is possible that machine-specific tuning would improve results, particularly for the two contactor machines where $k=4$ may overparameterise a fundamentally binary device.
+
+\textbf{Limitation 5: The forecasting comparison covers one machine, one horizon, and one decimation.} All seven forecasters in Table~\ref{tab:forecasting} were trained and scored under an identical protocol on the same 5\,449 held-out pelletizer~I windows (300\,s horizon, 0.1\,Hz). The ranking---persistence ahead of every neural architecture, XGBoost ahead of persistence---is established for this configuration; other horizons, decimations, or machines may rank differently, and the cross-machine results of Section~\ref{sec:res:transfer} show that the trained models do not transfer across machine types.
+
+\textbf{Future work.} Four directions would materially advance the framework: (1)~A substantially longer held-out operational record on a motor-driven machine to narrow the economic confidence intervals; (2)~A second six-channel industrial benchmark dataset from a different facility type (automotive, food processing) to test cross-site portability of the physics battery; (3)~A hidden semi-Markov model formulation~\cite{rabiner1989tutorial} in which dwell-time distributions are learned from data rather than enforced by a fixed minimum floor; (4)~Automatic state-count selection ($k$ determination) under the physics veto, replacing the fixed $k=4$ assumption with a physically-constrained model selection criterion.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% =====================================================================
+
+Industrial standby energy is a tractable problem with an intractable information barrier: eliminating it requires knowing \emph{when} machines are idle and \emph{how long} they will remain so, with no labels, no schedule, and no prior knowledge of machine type. This paper demonstrates that the barrier can be systematically dismantled by a three-stage label-free pipeline that integrates state inference, duration forecasting, and optimisation-based decisions---and that every stage's contribution can be measured and validated without ground truth.
+
+Four conclusions stand, each supported by reproducible experimental evidence on IMDELD.
+
+\textbf{(1) Physics gating is not optional.} Without the five-check physics battery, 30\% of GMM--HMM fits converge on physically wrong clusters, producing standby estimates that span $\pm33.7\%$ CV across random seeds. Conditioning on physics-passing fits collapses this to $\pm3.0\%$---a ten-fold reduction in labelling uncertainty achieved at zero additional data cost. The physics battery is not a heuristic safety check; it is a load-bearing component of the inference pipeline.
+
+\textbf{(2) A dwell floor eliminates flicker where transition priors cannot.} The sticky HMM prior fails at $>10^6$ rows because the emission log-likelihood gap (median 27.8\,nats, p90 at 41\,701\,nats) mathematically overwhelms the maximum transition penalty of 9.23\,nats at 55.7\% of timesteps. No adjustment of the sticky prior $\kappa$ can fix this. The 10\,s minimum-dwell post-decode constraint eliminates flicker to 0.00\% on 7 of 8 machines (0.17\% on the heavily fragmented milling~I) while leaving STANDBY totals unchanged.
+
+\textbf{(3) Forecasting complexity does not pay.} Five neural sequence architectures---Transformer, GRU, TCN, LSTM, Seq2Seq---all lose to an untrained persistence reference on 5\,449 held-out test windows, by 4.5--8.0\,s MAE ($p_{\text{Holm}} < 10^{-4}$), and their seed variance (MAE s.d. 3.01--5.59\,s) makes them operationally untrustworthy. Only XGBoost, with a seed-stable advantage of 1.45\,s MAE ($p_{\text{Holm}} = 7\times10^{-4}$), is worth deploying. The decision-to-deploy framework advocated by Wang et al.~\cite{wang2025bridging} provides the right lens: accuracy improvements matter only if they translate to economic improvement at the decision layer.
+
+\textbf{(4) The framework knows its own limits.} It correctly rejects all four auxiliary machines, flags the PV inverter as a physically near-miss rejection, automatically self-detects fragmentation-limited machines, and reports that total facility-wide attainable savings are under \$90/yr. The economic evaluation cannot confirm that the proposed policy beats the plant's existing behaviour on the 18-day test window ($+2.9$\,USD/yr, 95\% CI [$-56$, $+46$]), although it significantly beats the fixed-threshold rule it replaces ($+68.9$\,USD/yr, $p = 0.001$). This is not a failure of the method; it is an honest statement of what 18 days of data can and cannot support. The framework's value on this facility is decision quality and validated state inference, not recovered energy magnitude.
+
+% =====================================================================
+\section*{Acknowledgements}
+% =====================================================================
+
+The IMDELD dataset was collected and published by Martins et al.~\cite{martins2018imdeld} and is freely available via IEEE DataPort~\cite{imdeld2018dataset}. This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\section*{Data Availability}
+IMDELD is publicly available from IEEE DataPort at \url{https://doi.org/10.21227/cg5v-dk02}~\cite{imdeld2018dataset}. The experiment code, the result tables and the figures reported in this paper are available in the project repository (link withheld for double-blind review). Large intermediate arrays (labelled records and model predictions) are regenerated by the code and are not redistributed.
+
+\section*{Declaration of Competing Interest}
+The author declares no competing financial interests.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
