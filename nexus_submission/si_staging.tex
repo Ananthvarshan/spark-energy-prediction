@@ -1,0 +1,196 @@
+% si_staging.tex -- Phase 3 staging for the Supplemental Information (built in Phase 5).
+% Floats copied verbatim from main.tex; numbering S1-S6 / S1-S3 follows order of first citation in main.tex.
+% Not compiled on its own. Internal \ref{} to main-text items must be resolved in Phase 5.
+
+% ================= SUPPLEMENTAL TABLES =================
+% ---- Table S1  (old Table 1; label tab:related)
+\begin{table}[htbp]
+\centering
+\caption{Prior work vs.\ the capabilities required to overcome the three barriers. \emph{Labels?} records whether a method needs state labels; the four remaining columns are the four technical capabilities that the three barriers jointly demand (temporal modelling and physical validity for Barrier~1, duration forecasting for Barrier~2, decision support for Barrier~3). \CIRCLE~= fully addressed, \LEFTcircle~= partially, \Circle~= absent. N/A: label requirement not applicable, because these works take states and durations as given inputs rather than inferring them.}
+\label{tab:related}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Work & Labels? & Temporal & Duration & Physical & Decision \\
+     &         & model    & forecast & validity & support  \\
+\midrule
+Clustering~\cite{lloyd1982least,ester1996dbscan}      & no  & \Circle     & \Circle & \Circle      & \Circle \\
+Sticky HMM~\cite{fox2011sticky}                       & no  & \CIRCLE     & \Circle & \Circle      & \Circle \\
+NILM~\cite{hart1992nonintrusive,kelly2015neuralnilm}  & yes & \LEFTcircle & \Circle & \Circle      & \Circle \\
+Industrial opt.~\cite{gutowski2006electrical}         & N/A & \Circle     & \Circle & \LEFTcircle  & \Circle \\
+Pred. shutdown~\cite{mouzon2007operational}           & N/A & \Circle     & \Circle & \Circle      & \CIRCLE \\
+Pred.-decision~\cite{wang2025bridging}                & N/A & \LEFTcircle & \Circle & \Circle      & \LEFTcircle \\
+\textbf{This work}  & \textbf{no} & \CIRCLE & \CIRCLE & \CIRCLE & \CIRCLE \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ---- Table S2  (old Table 4; label tab:min-dwell)
+\begin{table}[h!]
+\centering
+\caption{Minimum-dwell floor sweep on Pelletizer~I. Flicker collapses to 0\% at the first non-zero floor; the physics score and the total STANDBY time are unchanged. The sweep uses the separately fitted flicker-diagnosis HMM on the same 64\,h evaluation-block protocol, so its 0\,s row (64.09\%, 4/5, 5.34\,h) differs from the GMM--HMM row of Table~\ref{tab:state-detection}; compare down the column. The fit scores 4/5 at every floor, so the floor never changes a check's verdict.}
+\label{tab:min-dwell}
+\scriptsize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Min.\ dwell & Flicker\% & Med.\ dwell (s) & Physics & STBY (h) \\
+\midrule
+0\,s  & 64.09 & 4   & 4/5 & 5.34 \\
+\textbf{10\,s} & \textbf{0.00} & \textbf{153} & 4/5 & 5.34 \\
+30\,s & 0.00  & 327 & 4/5 & 5.37 \\
+60\,s & 0.00  & 436 & 4/5 & 5.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- Table S3  (old Table 6; label tab:failing-seeds)
+\begin{table}[h!]
+\centering
+\caption{Representative failing seeds on Pelletizer~I. The physics battery correctly rejects all three.}
+\label{tab:failing-seeds}
+\scriptsize
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Seed & Physics & STBY (h) & Mean $P$ & Interpretation \\
+\midrule
+6 & 0.80 & 121.6 & 12\,961\,W & loaded running state \\
+8 & 0.60 & 63.2  & 0.8\,W     & OFF band \\
+9 & 0.60 & 13.8  & 1.1\,W     & OFF band \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- Table S4  (old Table 9; label tab:ablation-decision)
+\begin{table}[htbp]
+\centering
+\caption{Decision-layer component ablation, scenario S2, Pelletizer~I.}
+\label{tab:ablation-decision}
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & USD/yr \\
+\midrule
+Static break-even (baseline) & $-66.0\,[-196,+24]$ \\
+Ski-rental (no forecaster)   & $+0.0\,[-25,+29]$ \\
++ Log-median estimand (wrong) & $-28.6\,[-155,+49]$ \\
++ No chance constraint       & $-15.0\,[-63,+26]$ \\
+\textbf{+ Chance constraint (Proposed)} & $\mathbf{+2.9\,[-56,+46]}$ \\
+Oracle                       & $+37.6\,[+17,+61]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- Table S5  (old Table 11; label tab:transfer-sequence)
+\begin{table}[h!]
+\centering
+\caption{Sequence-model transfer (median over $8 \times 8$ matrix).}
+\label{tab:transfer-sequence}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Condition & Macro $F_1$ & $F_1$ (STBY) & MAE (s) \\
+\midrule
+Trained on target          & \textbf{0.695} & \textbf{0.539} & \textbf{16.4} \\
+Same-type transfer         & 0.511          & 0.479          & 36.7 \\
+Cross-type (src. scaler)   & 0.286          & 0.076          & 70.8 \\
+Cross-type (tgt. scaler)   & 0.374          & 0.149          & 44.2 \\
+\textsc{persistence}       & 0.629          & 0.463          & 28.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- Table S6  (old Table 12; label tab:crossdataset)
+\begin{table}[h!]
+\centering
+\caption{Cross-dataset application. C3 and C4 require current and power-factor channels; both are undefined on single-channel records.}
+\label{tab:crossdataset}
+\scriptsize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & CNC (+ ctrl) & PV inverter ($-$ ctrl) \\
+\midrule
+Physics evaluable   & 3/5      & 3/5 \\
+Checks passed       & \textbf{3/3} & 2/3 \\
+Flicker             & 0.00\%   & 0.00\% \\
+Inferred STANDBY    & 186\,h @ 179\,W & 42\,h @ 444\,W \\
+Productive at night & 7.9\%    & 0.0\% \\
+Productive at midday& 34.2\%   & 54.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ================= SUPPLEMENTAL FIGURES =================
+% ---- Figure S1  (old Figure 3; label fig:min-dwell)
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_min_dwell.png}
+\caption{Minimum-dwell floor sweep on Pelletizer~I. (A)~Flicker (all states and STANDBY-vs-rest) collapses to 0.00\% from the first non-zero floor (10\,s) onward. (B)~Median dwell rises with the floor while the inferred STANDBY total does not move.}
+\label{fig:min-dwell}
+\end{figure}
+
+% ---- Figure S2  (old Figure 7; label fig:transfer)
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_transfer_matrices.png}
+\caption{Transfer matrices. (A)~Duration forecaster: error varies more down columns than across rows (target drives error). (B)~Sequence model: bright diagonal (machine-specific electrical structure does not transfer).}
+\label{fig:transfer}
+\end{figure}
+
+% ---- Figure S3  (old Figure 8; label fig:crossdataset)
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_cross_dataset.png}
+\caption{(A)~Physics checks on IMDELD reference and single-channel records. C3 and C4 are the only power-magnitude-independent checks. (B)~The inverter is productive at 0.0\% of nights; rejection rests on a diurnal signal rather than a physical one.}
+\label{fig:crossdataset}
+\end{figure*}
+
+% ================= ARCHIVE ONLY (not for SI) =================
+% Old Table 5 (tab:physics-summary): its Flicker column was merged into main Table 3 (tab:multimachine);
+% all other cells were identical to Table 3. Kept here verbatim for traceability.
+% \begin{table}[htbp]
+% \centering
+% \caption{Per-machine physics results and flicker after minimum-dwell constraint. Motor machines pass 5/5; auxiliary machines are rejected. STBY (h/d) = whole-record STANDBY hours per covered calendar day (e.g.\ 88.8\,h over 63.4 covered days for Pelletizer~I).}
+% \label{tab:physics-summary}
+% \scriptsize
+% \begin{tabular}{@{}lrrrr@{}}
+% \toprule
+% Machine & Physics & Flicker & STBY (h/d) & $P_{\text{sb}}$ \\
+% \midrule
+% \textit{Motor-driven} \\
+% Pelletizer~I  & 5/5 & 0.00\% & 1.40 & 4.2\,kW \\
+% Pelletizer~II & 5/5 & 0.00\% & 1.85 & 4.5\,kW \\
+% Milling~I     & 5/5 & 0.17\% & 5.52 & 4.6\,kW \\
+% Milling~II    & 5/5 & 0.00\% & 5.27 & 5.4\,kW \\
+% \midrule
+% \textit{Auxiliary} \\
+% Exhaust Fan~I  & 4/5 & 0.00\% & 8.73 & 0.3\,W \\
+% Exhaust Fan~II & 3/5 & 0.00\% & 1.45 & 0.2\,W \\
+% Contactor~I    & 3/5 & 0.00\% & 0.90 & 0.3\,W \\
+% Contactor~II   & 3/5 & 0.00\% & 1.16 & 9.3\,W \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+% ================= SUPPLEMENTAL EXPERIMENTAL PROCEDURES (moved from main.tex in Phase 4, verbatim) =================
+% ---- from: Discussion, Limitation 4
+For $k$, a BIC~\cite{schwarz1978bic} scan over $k \in \{2,\dots,8\}$ selected the boundary ($k=8$ on seven machines, $k=7$ on Pelletizer~II), with BIC still falling at $k=8$ on seven of eight machines.
+
+% ---- from: Preprocessing Pipeline, steps (1)-(3)
+\noindent\textbf{(1) Spike masking.} At 1\,Hz, instantaneous voltage transients from motor starts, contactor switching, and power-line events appear as isolated large-magnitude outliers. A rolling median absolute deviation (MAD) filter with window 11 samples and threshold $5\times\text{MAD}$ identifies these spikes. Flagged rows are excluded from model fitting but retained in the full record; removing them would destroy the row-count-to-seconds correspondence on which episode durations depend.
+
+\noindent\textbf{(2) OFF-state denoising.} When a machine is fully de-energised ($P < 5$\,W), residual sensor noise produces small non-zero readings that could mislead the GMM into treating noise as a distinct cluster. Rows with $P < 5$\,W receive a rolling median with window 5 samples, suppressing sensor noise in the de-energised state without touching on-state dynamics.
+
+\noindent\textbf{(3) Feature standardisation.} The channels $P$, $Q$, $S$, and $I$ are right-skewed with heavy tails dominated by peak-load events. These are $\log_{1\text{p}}$-transformed to compress the dynamic range before model fitting. All six channels are then jointly $z$-scored (zero mean, unit variance) using statistics computed on the spike-masked, denoised record. Joint standardisation ensures that no single channel dominates the GMM covariance by scale alone.
+
+% ---- from: Window state forecaster, feature construction
+For the tree model, each of the 24 engineered channels is summarised over the lookback by its final observed value and sub-block means and standard deviations, giving 217 input columns; the neural architectures receive the raw lookback sequence.
+
+% ---- from: Derived break-even threshold, scenario restart costs
+S1 ($D^\star = 10$\,min, $c_{\text{re}} = 0.075$\,USD), S2 (60\,min, 0.450\,USD), and S3 (240\,min, 1.799\,USD).
+
+% ---- from: Decision evaluation protocol, duplicate scenario list
+Three break-even scenarios were tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart).
+

@@ -1,0 +1,395 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%  Welcome to the Cell Press LaTeX template,   %%%
+%%%  version 1.4. This is a minimalist template  %%%
+%%%  to help you organize your article for       %%%
+%%%  publication at Cell Press.                  %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[12pt,letterpaper]{article}
+\usepackage[a4paper, total={7in, 10in}]{geometry}
+\usepackage{graphicx}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{helvet}
+\usepackage{authblk}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+
+\makeatletter
+\renewcommand{\maketitle}{\bgroup\setlength{\parindent}{0pt}
+\begin{flushleft}
+  \textbf{\@title}
+  
+  \@author
+\end{flushleft}\egroup}
+\makeatother
+
+%%%  Insert title below; no date is needed
+
+\title{Title containing a maximum of 150 characters, including spaces}
+\date{}
+
+%%%  Insert author names, affiliations and corresponding author 
+%%%  email (do not include titles, positions, or degrees).
+
+\author[1]{First Last}
+\author[1,2]{First Middle Last}
+\author[2,3]{First M.M. Last}
+\author[3]{First Last, Jr.}
+\author[3,4,*]{F. Middle Last}
+
+\affil[1]{Affiliations include institution, city, state/region (for U.S., Canada, and Australia), and country}
+\affil[2]{Authors may have multiple affiliations, and affiliations may be shared among multiple authors}
+\affil[3]{Both affiliations and authorship footnotes are designated with superscript numbers}
+\affil[4]{The last authorship footnote should indicate the lead contact}
+\affil[*]{Correspondence: one email address for each corresponding author}
+
+
+%%%  REFERENCES
+%%%  As of 2023, Cell Press journals use Numbered (AMA) style.
+
+\usepackage[super,comma,sort&compress]{natbib}\bibliographystyle{numbered}
+
+
+\begin{document}
+
+\maketitle
+
+\section*{SUMMARY}
+
+The summary (abstract) should consist of a single paragraph of 150 words or fewer.
+
+\section*{KEYWORDS}
+
+Include up to 10 keywords, separated by commas. (Keywords are not carried over from Editorial Manager. Only keywords included in the main text will be used in the final article metadata.)
+
+\section*{INTRODUCTION}
+
+No subheadings, please. Use of abbreviations should be kept to a minimum, and nonstandard abbreviations should be defined when first used in the text.
+
+\section*{RESULTS}
+
+\begin{itemize}
+\item May be divided with subheadings.
+\item For shorter formats, results and discussion may be combined under a single heading.
+\item To cite/link to figures, tables, and specific sections of the manuscript, simply write, for example, ``(Figure 1)" or ``see Discussion." Our team will do the rest. 
+\item Please note that we do not number sections or subsections; when citing/referring to a specific section in your manuscript, please use the (sub)heading/title/text.
+\item To cite references, simply use the cite command, e.g., ``Recent articles in \textit{Matter} and \textit{Cell} \citep{wang2020Matter,nelson2004statistical}  have shown ..." or  ``Many interesting discoveries have been reported, \citep{nelson2004statistical,li2020Macromolecules,wang2020Matter,radzihovsky1995PRL} which ..."
+\end{itemize}
+
+\section*{DISCUSSION}
+
+The discussion should explain the significance of the results and place them into a broader context. Subheadings are permitted.
+
+\subsection*{Limitations of the study}
+
+A limitations subsection in the discussion may or may not be required, depending on the journal and article format.
+
+\newpage
+
+\noindent\textbf{NOTE:} {An \textbf{Experimental Procedures} section is required for the following Cell Press journals: \textit{Chem}, \textit{Chem Catalysis}, \textit{Cell Reports Sustainability}, \textit{Device}, \textit{Joule}, \textit{Matter}, \textit{One Earth}, \textit{Patterns}, and \textit{Cell Reports Physical Science}. All other Cell Press journals use the \textbf{STAR Methods} format; for those journals, please refer instead to the STAR Methods section on page 6.}
+
+\section*{EXPERIMENTAL PROCEDURES}
+
+\subsection*{Resource availability}
+
+\subsubsection*{Lead contact}
+For example, “Further information and requests for resources should be directed to and will be fulfilled by the lead contact, Sally White (s.white@university.edu).” 
+
+\subsubsection*{Materials availability}
+For example, “All materials generated in this study are available from the lead contact without restriction” or “This study did not generate new materials.”
+
+\subsubsection*{Data and code availability}
+For example, “The datasets generated during this study are available at [repository]: [accession code or web link]” or “This study did not generate any datasets.”
+
+\subsection*{Custom experimental procedures subheading}
+The resource availability section shown above, including the three subsections, is required for all research articles. Please do not edit or change the section (sub)headings. After this section, headings may be customized, and experimental procedures text should include details of only the most important experiments necessary for the understanding of the article.
+
+\newpage
+
+\section*{SUPPLEMENTAL INFORMATION}
+
+Supplemental information should be provided as separate files. In the main text, please list the files to be included, e.g.:
+
+\begin{description}
+  \item Figures S1-S5 and their legends in a PDF
+  \item Table S1. A descriptive title for an Excel file
+  \item Table S2. Another descriptive title for a different Excel file
+  \item Data S1. Tables S3-S5
+\end{description}
+
+\section*{ACKNOWLEDGMENTS}
+
+Use this section to acknowledge contributions from non-authors and list funding sources, including grant numbers.
+
+\section*{AUTHOR CONTRIBUTIONS}
+
+This section is required for most research papers (it is optional for AJHG).
+
+\section*{DECLARATION OF INTERESTS}
+
+Please refer to the \href{https://www.cell.com/declaration-of-interests}{Cell Press declaration of interests policy}.
+
+\section*{INCLUSION AND DIVERSITY}
+
+Please refer to the \href{https://www.cell.com/inclusion-diversity-statement-faqs}{Cell Press inclusion and diversity statement FAQs}.
+
+\newpage
+
+\section*{FIGURES, FIGURE TITLES, AND FIGURE LEGENDS}
+
+\includegraphics{figure.jpg}
+
+\noindent\textbf{Figure 1. An example image}
+
+\noindent{(A) Figure files must be provided separately as high-resolution image files, with all figure panels in the same file/page, and clearly labeled. Please refer to the \href{https://www.cell.com/figureguidelines}{digital image guidelines} for further details.}
+
+\noindent{(B) Titles and legends should appear at the end of the main text (this document). For each figure, provide a brief a brief title that describes the entire figure, followed by a figure legend describing each panel (if applicable).}
+
+\noindent{(C) Figures should be cited at appropriate locations in the main text, e.g.: (Figures 1A and 1B).}
+
+\section*{TABLES, TABLE TITLES, AND TABLE LEGENDS}
+
+\noindent{Whenever possible, we encourage you to submit your main-text tables using Microsoft Word's table function.}\newline
+
+\noindent{Tables should be numbered Table 1, Table 2, etc. and should not include subpanels (A, B, C ...). Please give each table a brief descriptive title. Table legends are optional but encouraged. Footnotes (with superscript lowercase letters) should be used where necessary to indicate some feature of the data; please do not use bold, italic, colored text, or shading for this purpose. Use separate cells, not line breaks or spaces, for all discrete data elements. Embedded graphics with color are OK.}\newline
+
+\noindent\textbf{Table 1. A table with four columns}
+
+\begin{tabular}{|l | l | l | l|} 
+ \hline
+ \textbf{Col1} & \textbf{Col2} & \textbf{Col3} & \textbf{Col4} \\ [1ex] 
+ \hline
+ 1 & 6 & 87837 & 787 \\ [1ex] 
+ \hline
+ 2 & 7 & 78 & 5415 \\ [1ex] 
+ \hline
+ 3 & 545 & 778 & 7507 \\ [1ex] 
+ \hline
+ 4 & 545 & 18744 & 7560 \\ [1ex] 
+ \hline
+ 5 & 88 & 788 & 6344 \\ [1ex] 
+ \hline
+\end{tabular}
+
+\newpage
+
+\bibliography{references}
+
+\bigskip
+
+\noindent{NOTE: In your References, please include only articles that are published (online publication and preprint servers are OK). Unpublished data, submitted and/or accepted manuscripts, abstracts, and personal communications should be cited within the text only (``unpublished data," ``data not shown," ``Alice Smith, personal communication") and not included in the references list. Personal communication should be documented by a letter of permission. Whenever possible, please make sure your .bib file has complete author lists for each item.}
+
+\newpage
+
+\noindent\textbf{NOTE:} {A \textbf{STAR Methods} section is required for all Cell Press life science titles and \textit{iScience}. Other Cell Press journals use an \textbf{Experimental Procedures} format; for those journals, please refer instead to the Experimental Procedures section on page 2.}
+
+\section*{STAR METHODS - AUTHOR INSTRUCTIONS AND TEMPLATE}
+
+\begin{itemize}
+\item Please fill in the template below, replacing the instructions with your own text.
+\item The following headings are mandatory and must be included exactly as they are written here: Key resources table, Resource availability (including subheadings Lead contact, Materials availability, and Data and code availability), and Method details. Please do not alter the mandatory headings. All other headings are optional.
+\item Before submitting your manuscript, please paste the STAR Methods text below into your main manuscript file after the figure legends, main table(s) and legend(s).
+\item Please refer to the full \href{https://www.cell.com/pb-assets/journals/research/cell/methods/Methods_Guide_general-1663773484650.pdf}{STAR Methods guide for authors} for further information.
+\end{itemize}
+
+\section*{STAR METHODS}
+
+\subsection*{Key resources table}
+
+The key resources table (KRT) serves to highlight materials and resources essential to reproduce results presented in the manuscript. The items in the table must also be reported alongside the description of their use in the method details section. Literature cited within the KRT must be included in the references list. Please do not add custom headings or subheadings to the KRT. We highly recommend using \href{https://scicrunch.org/resources}{RRIDs} as the identifier for antibodies and model organisms in the KRT. To create the KRT, please use the \href{https://star-methods.com}{KRT webform}, or see the detailed \href{http://www.cell.com/pb-assets/journals/research/cell/methods/table-template1.docx}{ Word table template document}.
+
+\begin{longtable} {|l|l|l|}
+ \hline 
+ \textbf{REAGENT or RESOURCE} & \textbf{SOURCE} & \textbf{IDENTIFIER} \\
+ \hline \hline
+ \multicolumn{3}{|l|}{Antibodies} \\
+ \hline \hline
+  &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline
+ \multicolumn{3}{|l|}{Bacterial and virus strains} \\
+  \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline
+ \multicolumn{3}{|l|}{Biological samples} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Chemicals, peptides, and recombinant proteins} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Critical commercial assays} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Deposited data} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Experimental models: Cell lines} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Experimental models: Organisms/strains} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Oligonucleotides} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Recombinant DNA} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Software and algorithms} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+ \multicolumn{3}{|l|}{Other} \\
+   \hline \hline
+    &    &  \\  
+ \hline
+  &  &   \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\ 
+ \hline
+  &  &  \\  
+ \hline \hline	
+\end{longtable}
+
+\subsection*{Resource availability}
+
+At the start of the experimental procedures section, there should be a ``resource availability" subsection, which must contain the following required subsections: ``lead contact,'' ``materials availability," and ``data and code availability." These sections are mandatory even if no unique reagents were generated in the study. No other subheadings or text are allowed in this section.
+
+\subsubsection*{Lead contact}
+In this section, authors are required to designate a lead contact, who will be responsible for communication with the journal before and after publication and is the arbiter of disputes, including concerns related to reagents or resource sharing. Only one author can be named the lead contact and only the lead contact’s information may be provided in this section. Example: Further information and requests for resources and reagents should be directed to and will be fulfilled by the lead contact, Jane Doe (janedoe@qwerty.com). 
+
+\subsubsection*{Materials availability}
+This section must include a “materials availability statement” describing the availability of newly generated materials associated with the paper, including any conditions for access. Example: Plasmids generated in this study have been deposited to [Addgene, name and catalog number or unique identifier]. 
+
+\subsubsection*{Data and code availability}
+The structured data and code availability statement consists of three bulleted sections. Each section must be present. A template for the data and code availability statement can be found here: https://www.cell.com/star-authors-guide.  
+
+•	The first bullet describes availability of data. You must be willing to share the data reported in your paper after it is published, either through an online repository or upon request from the lead contact. Examples of acceptable statements can be found here: https://www.cell.com/star-authors-guide.
+
+•	The second bullet describes availability of custom code either from a repository that provides DOIs (e.g., Zenodo) or as a supplemental item in the paper. If none was generated, please state “This paper does not report original code.”
+
+•	We require that the final bullet point of the data and code availability statement states: “Any additional information required to reanalyze the data reported in this work paper is available from the lead contact upon request.” Please include this statement as the final bullet point.
+
+\subsection*{Experimental model and study participant details}
+
+Please list here under separate headings all the experimental models/study participants (animals, human participants, plants, microbe strains, cell lines, primary cell cultures) used in the study. For each model, provide information related to their species/strain, genotype, age/developmental stage, sex (and gender, ancestry, race, and ethnicity if reported for human studies), maintenance, and care, including institutional permission and oversight information for the studies the experimental animal/human participant study. The influence (or association) of sex, gender, or both on the results of the study must be reported. In cases where it cannot, authors should discuss this as a limitation to their research’s generalizability.
+
+\subsection*{Method details}
+
+Please provide precise details of all the procedures in the paper (behavioral task, generation of reagents, biological assays, modeling, etc.) such that it is clear how, when, where, and why procedures were performed. We encourage authors to provide information related to the experimental design as suggested by NIH and ARRIVE guidelines (e.g., information about replicates, randomization, blinding, sample size estimation, and the criteria for inclusion and exclusion of any data or subjects).
+
+\subsection*{Quantification and statistical analysis}
+
+Please describe here all statistical analysis and software used. We ask authors to indicate in this section where all of the statistical details of experiments can be found (e.g., in the figure legends, figures, results, etc.), including the statistical tests used, exact value of n, what n represents (e.g., number of animals, number of cells, etc.), definition of center, and dispersion and precision measures (e.g., mean, median, SD, SEM, confidence intervals). Also, please summarize in this section how significance was defined, the statistical methods used to determine strategies for randomization and/or stratification, sample size estimation, and inclusion and exclusion of any data or subjects, as well as any methods used to determine whether the data met assumptions of the statistical approach.
+
+\subsection*{Additional resources}
+
+Please provide links to websites that provide further information relevant to the study (e.g., protocol download, troubleshooting forum, etc.). Clinical trial registry numbers and links should also be placed here. Please briefly describe the resource and its relevance for the paper. Please report this information as: “Description: URL.”
+
+\newpage
+
+\section*{Additional manuscript components}
+
+Depending on the journal and article type, you may be asked to upload the following as separate files: graphical abstract, highlights, and eTOC (In Brief). Graphical abstracts should be included as separate, high-res image files. Highlights and eTOC blurbs may be included in a separate document. These items are not required for initial submissions.\newline
+
+\noindent{Your journal may require additional manuscript elements to be submitted with the final files; please refer to the journal's homepage and Final Files Checklist for details.}
+
+\end{document}

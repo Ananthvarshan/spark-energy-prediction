@@ -1,0 +1,41 @@
+Bagavathi C
+Department of Computer Science and Engineering,
+Amrita School of Computing,
+Amrita Vishwa Vidyapeetham,
+Coimbatore, Tamil Nadu 641112, India
+c_bagavathi@cb.amrita.edu
+
+Date: December 18, 2026
+
+To
+The Editor-in-Chief
+Nexus
+Cell Press
+
+Subject: Submission of a Research article, "Physics-gated label-free framework for industrial standby energy elimination"
+
+Dear Editor,
+
+We are submitting our manuscript entitled "Physics-gated label-free framework for industrial standby energy elimination" for consideration as a Research article in Nexus.
+
+Factory machines spend much of their time switched on but idle, drawing standby power while producing nothing. Shutting them down during idle periods is a known way to save this energy, but in practice it stalls for three reasons. First, plants do not have labels saying when a machine is idle. Second, the length of an idle period is unknown at the moment a shutdown must be decided, and a shutdown only pays if the idle period outlasts the restart cost. Third, the methods that infer machine states and the methods that schedule shutdowns have developed separately, so no system carries a decision from raw electrical measurements to an economically justified shutdown.
+
+Our manuscript addresses all three in one label-free pipeline, evaluated on eight machines from an operating plant in the public IMDELD dataset. The first stage infers operating states with a Gaussian mixture model and hidden Markov model, decoded with a minimum-dwell floor, and accepts a fit only if it passes five checks drawn from induction-motor physics. The second stage forecasts how long an idle period will last. The third stage derives the break-even idle duration from restart and standby costs and recommends a shutdown only when the expected saving exceeds the restart cost, subject to a chance constraint.
+
+The main findings are as follows. On the primary machine, the physics checks rejected the 3 of 10 model fits that had converged on physically wrong clusters and reduced the seed-to-seed coefficient of variation of inferred standby hours from 33.7% to 3.0%. The 10 s minimum-dwell floor reduced state flicker to 0.00% on 7 of 8 machines (0.17% on the most fragmented record), which a sticky transition prior cannot do at this data scale. Five neural sequence forecasters performed worse than an untrained persistence reference; only XGBoost improved on it, by 1.45 s in mean absolute error. The decision policy outperformed a fixed-threshold rule by 68.9 USD/yr (p = 0.001). We also report the limits of the evaluation openly: the estimated gain over the plant's existing operation (+2.9 USD/yr, 95% CI -56 to +46) cannot be confirmed from the 18 test days available, the framework rejected all four auxiliary machines as unsuitable for shutdown, and the attainable savings across the plant are under 90 USD/yr. On two single-channel records from a second site (the SPARK dataset), the checks accepted a CNC machining centre and rejected a photovoltaic inverter used as a negative control, and showed which checks are lost when only active power is measured.
+
+We believe the work suits the broad, interdisciplinary readership of Nexus because it joins electrical engineering, machine learning and operations research on a practical energy problem, and because its main message reaches beyond this application: a model trained without labels can be checked against physical laws before its output is used to make decisions. All results are reproducible from public data and code. IMDELD is available at https://doi.org/10.21227/cg5v-dk02, the SPARK records at https://doi.org/10.35097/bjdg3m3rg5jv3skk, and the experiment code, result tables and figures at https://github.com/Ananthvarshan/spark-energy-prediction.
+
+Editorial disclosures:
+- The manuscript is original work. It has not been published previously and is not under consideration for publication elsewhere.
+- There are no related manuscripts under consideration or in press elsewhere.
+- All authors have read and approved the submitted manuscript.
+- The authors declare no competing interests.
+- We do not opt out of the Cell Press manuscript transfer service, and we are happy for the manuscript to be considered by another Cell Press journal if the editors judge that a better fit.
+
+Thank you for your time and consideration. Please do not hesitate to contact me if you require any additional information.
+
+Sincerely,
+
+Bagavathi C
+(On behalf of all authors)
