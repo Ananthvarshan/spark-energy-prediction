@@ -78,7 +78,7 @@ Physics-gated label-free framework for industrial standby energy elimination}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{fig_cross_dataset.png}
-\caption{\textbf{Physics checks on single-channel records from the SPARK dataset.} The CNC machining centre and the photovoltaic (PV) inverter records are from the SPARK dataset.\cite{sievers2026spark} (A)~Physics checks on IMDELD reference and single-channel records. C3 and C4 are the only power-magnitude-independent checks. PF, power factor; n/a, not evaluable on a single-channel record. (B)~The inverter is productive at 0.0\% of nights; rejection rests on a diurnal signal rather than a physical one. The tabulated values are given in Table~\ref{tab:crossdataset}.}
+\caption{\textbf{Physics checks on single-channel records from the SPARK dataset.} The CNC machining centre and the photovoltaic (PV) inverter records are from the SPARK dataset.\cite{sievers2026spark} (A)~Physics checks on IMDELD reference and single-channel records. C3 and C4 are the only power-magnitude-independent checks. PF, power factor; n/a, not evaluable on a single-channel record. (B)~The inverter is productive 0.0\% of the time at night; rejection rests on a diurnal signal rather than a physical one. The tabulated values are given in Table~\ref{tab:crossdataset}.}
 \label{fig:crossdataset}
 \end{figure}
 
@@ -215,7 +215,7 @@ Productive at midday& 34.2\%   & 54.1\% \\
 % =====================================================================
 
 \subsection*{Preprocessing parameters}
-The three preprocessing steps summarised under Experimental procedures in the main text are applied identically to every machine.
+The three preprocessing steps summarised under Experimental Procedures in the main text are applied identically to every machine.
 
 \noindent\textbf{(1) Spike masking.} At 1\,Hz, instantaneous voltage transients from motor starts, contactor switching, and power-line events appear as isolated large-magnitude outliers. A rolling median absolute deviation (MAD) filter with window 11 samples and threshold $5\times\text{MAD}$ identifies these spikes. Flagged rows are excluded from model fitting but retained in the full record; removing them would destroy the row-count-to-seconds correspondence on which episode durations depend.
 
@@ -227,10 +227,10 @@ The three preprocessing steps summarised under Experimental procedures in the ma
 For the tree model, each of the 24 engineered channels is summarised over the lookback by its final observed value and sub-block means and standard deviations, giving 217 input columns; the neural architectures receive the raw lookback sequence. The 217 columns are the final observed value of each channel (24 columns), the means over four sub-blocks of the lookback (96 columns), the standard deviations over the same sub-blocks (96 columns), and the horizon step index (1 column).
 
 \subsection*{Break-even scenario restart costs}
-Three break-even scenarios were tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart). $D^\star$ is the break-even idle duration of Equation~3, and the corresponding restart costs are S1 ($D^\star = 10$\,min, $c_{\text{re}} = 0.075$\,USD), S2 (60\,min, 0.450\,USD), and S3 (240\,min, 1.799\,USD). S2 is the headline scenario.
+Three break-even scenarios were tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart). $D^\star$ is the break-even idle duration of Equation~3, and the corresponding restart costs follow from $c_{\text{re}} = c_{\text{sb}} D^\star$ at $p_e = 0.12$\,USD/kWh with Pelletizer~I's minimum-dwell STANDBY power $P_{\text{sb}} = 4.21$\,kW (Table~3): S1 ($D^\star = 10$\,min, $c_{\text{re}} = 0.084$\,USD), S2 (60\,min, 0.505\,USD), and S3 (240\,min, 2.020\,USD). An earlier labelling without the minimum-dwell constraint gave $P_{\text{sb}} = 3.75$\,kW and restart costs of 0.075, 0.450, and 1.799\,USD. S2 is the headline scenario.
 
 \subsection*{BIC model-order scan}
-For $k$, a BIC\cite{schwarz1978bic} scan over $k \in \{2,\dots,8\}$ selected the boundary ($k=8$ on seven machines, $k=7$ on Pelletizer~II), with BIC still falling at $k=8$ on seven of eight machines. The reasons $k=4$ was fixed instead are given under Limitation~4 in the Discussion.
+For $k$, a Bayesian information criterion (BIC)\cite{schwarz1978bic} scan over $k \in \{2,\dots,8\}$ selected the boundary ($k=8$ on seven machines, $k=7$ on Pelletizer~II), with BIC still falling at $k=8$ on seven of eight machines. The reasons $k=4$ was fixed instead are given under Limitation~4 in the Discussion.
 
 % =====================================================================
 \section*{SUPPLEMENTAL REFERENCES}
