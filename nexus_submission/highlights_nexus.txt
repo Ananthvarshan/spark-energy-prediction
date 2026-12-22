@@ -3,4 +3,4 @@ Highlights
 - Physics checks cut the seed-to-seed CV of inferred standby hours from 33.7% to 3.0%
 - A 10 s minimum-dwell floor removes state flicker on 7 of 8 industrial machines
 - Only XGBoost beats an untrained persistence forecast; five neural models do not
-- Forecast-driven shutdown beats a fixed-threshold rule by 68.9 USD/yr (S2, p = 0.001)
+- Re-deciding every minute beats a one-shot onset rule by 68.9 USD/yr (S2, p = 0.001)

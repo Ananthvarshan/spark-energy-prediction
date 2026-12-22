@@ -130,7 +130,7 @@ Min.\ dwell & Flicker\% & Med.\ dwell (s) & Physics & STBY (h) \\
 % ---- Table S3 (old Table 6; main-text label tab:failing-seeds)
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Representative failing seeds on Pelletizer~I.} The physics battery correctly rejects all three. Physics, physics score (acceptance threshold 0.90); STBY (h), inferred STANDBY hours; Mean $P$, mean active power of the cluster labelled STANDBY; Interpretation, the operating regime that cluster actually captured.}
+\caption{\textbf{All three failing seeds on Pelletizer~I.} The physics battery correctly rejects all three. Physics, physics score (acceptance threshold 0.90); STBY (h), inferred STANDBY hours; Mean $P$, mean active power of the cluster labelled STANDBY; Interpretation, the operating regime that cluster actually captured.}
 \label{tab:failing-seeds}
 \small
 \begin{tabular}{@{}rrrrl@{}}
@@ -147,7 +147,7 @@ Seed & Physics & STBY (h) & Mean $P$ & Interpretation \\
 % ---- Table S4 (old Table 9; main-text label tab:ablation-decision)
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Decision-layer component ablation, scenario S2, Pelletizer~I.} USD/yr, annual saving relative to the plant's existing behaviour; 95\% CI, day-block bootstrap interval. Ski-rental, elapsed-time rule without a duration forecaster; Oracle, perfect foresight. Bold, proposed policy.}
+\caption{\textbf{Decision-layer component ablation, scenario S2, Pelletizer~I.} USD/yr, annual saving relative to the plant's existing behaviour; 95\% CI, day-block bootstrap interval. Ski-rental, elapsed-time rule without a duration forecaster; + No chance constraint, the feasibility classifier is replaced by the plug-in check $\hat{R} \ge h_{\text{min}} = 600$\,s; Oracle, perfect foresight. Bold, proposed policy.}
 \label{tab:ablation-decision}
 \small
 \begin{tabular}{@{}lrc@{}}
@@ -217,17 +217,17 @@ Productive at midday& 34.2\%   & 54.1\% \\
 \subsection*{Preprocessing parameters}
 The three preprocessing steps summarised under Experimental Procedures in the main text are applied identically to every machine.
 
-\noindent\textbf{(1) Spike masking.} At 1\,Hz, instantaneous voltage transients from motor starts, contactor switching, and power-line events appear as isolated large-magnitude outliers. A rolling median absolute deviation (MAD) filter with window 11 samples and threshold $5\times\text{MAD}$ identifies these spikes. Flagged rows are excluded from model fitting but retained in the full record; removing them would destroy the row-count-to-seconds correspondence on which episode durations depend.
+\noindent\textbf{(1) Spike masking.} At 1\,Hz, instantaneous voltage transients from motor starts, contactor switching, and power-line events appear as isolated large-magnitude outliers. A rolling median absolute deviation (MAD) filter with window 11 samples and threshold $5\times\text{MAD}$ identifies these spikes. Flagged rows are retained for state inference and excluded from the forecasting windows; removing them from the record would destroy the row-count-to-seconds correspondence on which episode durations depend.
 
 \noindent\textbf{(2) OFF-state denoising.} When a machine is fully de-energised ($P < 5$\,W), residual sensor noise produces small non-zero readings that could mislead the GMM into treating noise as a distinct cluster. Rows with $P < 5$\,W receive a rolling median with window 5 samples, suppressing sensor noise in the de-energised state without touching on-state dynamics.
 
-\noindent\textbf{(3) Feature standardisation.} The channels $P$, $Q$, $S$, and $I$ are right-skewed with heavy tails dominated by peak-load events. These are $\log_{1\text{p}}$-transformed to compress the dynamic range before model fitting. All six channels are then jointly $z$-scored (zero mean, unit variance) using statistics computed on the spike-masked, denoised record. Joint standardisation ensures that no single channel dominates the GMM covariance by scale alone.
+\noindent\textbf{(3) Feature standardisation.} The channels $P$, $Q$, $S$, and $I$ are right-skewed with heavy tails dominated by peak-load events. These are transformed via $\log(1 + |x|)$ ($\log_{1\text{p}}(|x|)$) to compress the dynamic range before model fitting. All six channels are then jointly $z$-scored (zero mean, unit variance) using statistics computed on the denoised record. Joint standardisation ensures that no single channel dominates the GMM covariance by scale alone.
 
 \subsection*{Window-forecaster feature construction}
 For the tree model, each of the 24 engineered channels is summarised over the lookback by its final observed value and sub-block means and standard deviations, giving 217 input columns; the neural architectures receive the raw lookback sequence. The 217 columns are the final observed value of each channel (24 columns), the means over four sub-blocks of the lookback (96 columns), the standard deviations over the same sub-blocks (96 columns), and the horizon step index (1 column).
 
 \subsection*{Break-even scenario restart costs}
-Three break-even scenarios were tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart). $D^\star$ is the break-even idle duration of Equation~3, and the corresponding restart costs follow from $c_{\text{re}} = c_{\text{sb}} D^\star$ at $p_e = 0.12$\,USD/kWh with Pelletizer~I's minimum-dwell STANDBY power $P_{\text{sb}} = 4.21$\,kW (Table~3): S1 ($D^\star = 10$\,min, $c_{\text{re}} = 0.084$\,USD), S2 (60\,min, 0.505\,USD), and S3 (240\,min, 2.020\,USD). An earlier labelling without the minimum-dwell constraint gave $P_{\text{sb}} = 3.75$\,kW and restart costs of 0.075, 0.450, and 1.799\,USD. S2 is the headline scenario.
+Three break-even scenarios were tested: S1 ($D^\star = 10$\,min, low-cost restart), S2 ($D^\star = 60$\,min, moderate), S3 ($D^\star = 240$\,min, high-cost restart). $D^\star$ is the break-even idle duration of Equation~3, and the corresponding restart costs follow from $c_{\text{re}} = c_{\text{sb}} D^\star$ at $p_e = 0.12$\,USD/kWh with Pelletizer~I's minimum-dwell STANDBY power $P_{\text{sb}} = 4.21$\,kW (rounded to 4.2\,kW in Table~3): S1 ($D^\star = 10$\,min, $c_{\text{re}} = 0.084$\,USD), S2 (60\,min, 0.505\,USD), and S3 (240\,min, 2.020\,USD). An earlier labelling without the minimum-dwell constraint gave $P_{\text{sb}} = 3.75$\,kW and restart costs of 0.075, 0.450, and 1.799\,USD. S2 is the headline scenario.
 
 \subsection*{BIC model-order scan}
 For $k$, a Bayesian information criterion (BIC)\cite{schwarz1978bic} scan over $k \in \{2,\dots,8\}$ selected the boundary ($k=8$ on seven machines, $k=7$ on Pelletizer~II), with BIC still falling at $k=8$ on seven of eight machines. The reasons $k=4$ was fixed instead are given under Limitation~4 in the Discussion.
